@@ -3,7 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../core/navigation/app_routes.dart';
 import 'filter_sheets.dart';
+import 'job_order_detail_page.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -162,7 +164,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
         image: DecorationImage(
           image: AssetImage('assets/images/plant.jpg'),
           fit: BoxFit.cover,
-          colorFilter: ColorFilter.mode(Color(0x66143355), BlendMode.srcATop),
+          colorFilter: ColorFilter.mode(Color.fromARGB(136, 34, 100, 187), BlendMode.srcATop),
         ),
       ),
       child: Column(children: [
@@ -334,7 +336,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                 overlayColor: _blue,
                 minimumSize: const Size.fromHeight(46),
               ),
-              onPressed: () => _soon('Detail'),
+              onPressed: () => Navigator.push(context, fadeRoute(JobOrderDetailPage())),
               child: const Text('Lihat detail'),
             ),
           ),

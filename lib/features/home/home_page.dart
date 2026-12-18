@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../job_order/create_job_order_page.dart';
 import '../job_order/job_order_list_page.dart';
+import '../job_order/my_created_job_orders_page.dart';
 
 class _C {
   static const signalBlue = Color(0xFF0A93D1);
@@ -62,7 +63,19 @@ class HomePage extends StatelessWidget {
                               subtitle: 'Yang saya buat',
                               icon: Icons.check_box_outlined,
                               dark: true,
-                              onTap: () {},
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (pageContext) => MyCreatedJobOrdersPage(
+                                      onCreate: () => Navigator.push(
+                                        pageContext,
+                                        MaterialPageRoute(builder: (_) => const CreateJobOrderPage()),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ],
@@ -129,7 +142,7 @@ class _Header extends StatelessWidget {
                 const SizedBox(width: 10),
                 const Text('JOB ORDER',
                     style: TextStyle(
-                        color: _C.navy,
+                        color: Color.fromRGBO(25, 58, 101, 1),
                         fontSize: 19,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3)),
@@ -323,7 +336,7 @@ class _PlantPhoto extends StatelessWidget {
             fit: BoxFit.cover,
             errorBuilder: (_, __, ___) => Container(color: _C.navy),
           ),
-          Container(color: _C.navy.withOpacity(0.35)),
+          Container(color: const Color.fromARGB(136, 34, 100, 187).withOpacity(0.35)),
           Positioned(
             top: 24,
             left: 0,

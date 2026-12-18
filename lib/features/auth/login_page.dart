@@ -67,7 +67,7 @@ class _LoginPageState extends State<LoginPage> {
   Widget build(BuildContext context) {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
+        statusBarColor: Colors.transparent, 
         systemNavigationBarColor: AppColors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
@@ -375,7 +375,7 @@ class _HeaderPhoto extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         Image.asset('assets/images/login_bg.jpg', fit: BoxFit.cover),
-        const ColoredBox(color: Color(0x99141413)), // ink 60%
+        const ColoredBox(color: Color.fromARGB(136, 34, 100, 187)), // ink 60%
       ],
     );
   }
