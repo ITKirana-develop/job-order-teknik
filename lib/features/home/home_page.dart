@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import '../job_order/create_job_order_page.dart';
 import '../job_order/job_order_list_page.dart';
 import '../job_order/my_created_job_orders_page.dart';
+import '../profile/profile_page.dart';
+import '../../core/navigation/app_routes.dart';
+import '../../shared/widgets/app_bottom_bar.dart';
 
 class _C {
   static const signalBlue = Color(0xFF0A93D1);
@@ -19,6 +22,14 @@ class HomePage extends StatelessWidget {
   final String userName;
   final String lastLogin;
 
+  void _soon(BuildContext context, String feature) =>
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
+
+  void _openProfile(BuildContext context) =>
+      Navigator.of(context).push(fadeRoute(const ProfilePage()));
+
   @override
   Widget build(BuildContext context) {
     const headerH = 250.0;
@@ -28,7 +39,12 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: _C.warmConcrete,
       extendBody: true, // foto menerus sampai ke belakang navigasi
-      bottomNavigationBar: const _BottomBar(),
+      bottomNavigationBar: AppBottomBar(
+        current: AppTab.home,
+        onReview: () => _soon(context, 'Review'),
+        onNotif: () => _soon(context, 'Notifikasi'),
+        onProfile: () => _openProfile(context),
+      ),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -37,7 +53,7 @@ class HomePage extends StatelessWidget {
               child: Stack(
                 clipBehavior: Clip.none,
                 children: [
-                  _Header(height: headerH, userName: userName),
+                  _Header(height: headerH, userName: userName, onProfile: () => _openProfile(context)),
                   Positioned(
                     top: headerH - overlap,
                     left: 20,
@@ -108,9 +124,10 @@ class HomePage extends StatelessWidget {
 }
 
 class _Header extends StatelessWidget {
-  const _Header({required this.height, required this.userName});
+  const _Header({required this.height, required this.userName, required this.onProfile});
   final double height;
   final String userName;
+  final VoidCallback onProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -149,15 +166,19 @@ class _Header extends StatelessWidget {
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3)),
                 const Spacer(),
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+                Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: onProfile,
+                    child: const SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: Icon(Icons.person_outline_rounded,
+                          color: _C.navy, size: 22),
+                    ),
                   ),
-                  child: const Icon(Icons.person_outline_rounded,
-                      color: _C.navy, size: 22),
                 ),
               ],
             ),
@@ -357,50 +378,6 @@ class _PlantPhoto extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _BottomBar extends StatelessWidget {
-  const _BottomBar();
-
-  void _soon(BuildContext context, String feature) =>
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
-
-  @override
-  Widget build(BuildContext context) {
-    Widget item(IconData icon, String label, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: Colors.white, size: 20),
-                Text(label,
-                    style: const TextStyle(color: Colors.white, fontSize: 11)),
-              ]),
-            ),
-          ),
-        );
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Material(
-          color: _C.navy,
-          borderRadius: BorderRadius.circular(30),
-          clipBehavior: Clip.antiAlias,
-          child: Row(children: [
-            // Sudah di Beranda, jadi tidak ada aksi
-            item(Icons.home_rounded, 'Beranda', () {}),
-            item(Icons.star_outline, 'Review', () => _soon(context, 'Review')),
-            item(Icons.notifications_outlined, 'Notif',
-                () => _soon(context, 'Notifikasi')),
-            item(Icons.person_outline, 'Profil', () => _soon(context, 'Profil')),
-          ]),
-        ),
       ),
     );
   }
