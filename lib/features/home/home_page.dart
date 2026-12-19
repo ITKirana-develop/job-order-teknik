@@ -27,6 +27,8 @@ class HomePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: _C.warmConcrete,
+      extendBody: true, // foto menerus sampai ke belakang navigasi
+      bottomNavigationBar: const _BottomBar(),
       body: CustomScrollView(
         slivers: [
           SliverToBoxAdapter(
@@ -355,6 +357,50 @@ class _PlantPhoto extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _BottomBar extends StatelessWidget {
+  const _BottomBar();
+
+  void _soon(BuildContext context, String feature) =>
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(IconData icon, String label, VoidCallback onTap) => Expanded(
+          child: InkWell(
+            onTap: onTap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, color: Colors.white, size: 20),
+                Text(label,
+                    style: const TextStyle(color: Colors.white, fontSize: 11)),
+              ]),
+            ),
+          ),
+        );
+    return SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+        child: Material(
+          color: _C.navy,
+          borderRadius: BorderRadius.circular(30),
+          clipBehavior: Clip.antiAlias,
+          child: Row(children: [
+            // Sudah di Beranda, jadi tidak ada aksi
+            item(Icons.home_rounded, 'Beranda', () {}),
+            item(Icons.star_outline, 'Review', () => _soon(context, 'Review')),
+            item(Icons.notifications_outlined, 'Notif',
+                () => _soon(context, 'Notifikasi')),
+            item(Icons.person_outline, 'Profil', () => _soon(context, 'Profil')),
+          ]),
+        ),
       ),
     );
   }
