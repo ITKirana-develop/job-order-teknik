@@ -1,6 +1,11 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+import 'package:html/dom.dart';
+import 'package:html/parser.dart' as html_parser;
 
 import '../network/api_client.dart';
+import '../session/app_session.dart';
+import '../session/user_model.dart';
 
 class AuthException implements Exception {
   AuthException(this.message);
@@ -15,24 +20,22 @@ class AuthService {
 
   static final AuthService instance = AuthService._();
 
-  bool _loggedIn = false;
-
-  bool get isLoggedIn => _loggedIn;
+  bool get isLoggedIn => AppSession.instance.isLoggedIn;
 
   Future<void> login({
     required String username,
     required String password,
   }) async {
     try {
-      String token;
-      try {
-        token = await ApiClient.instance.ambilCsrfToken();
-      } catch (_) {
-        // Kemungkinan sesi lama masih aktif: akhiri, lalu coba lagi.
+      AppSession.instance.clear();
+
+      // Jika session lama masih aktif di Laravel, akhiri dulu.
+      final home = await _ambilHalaman('/home');
+      if (home.querySelector('#logout-form') != null) {
         await _logoutServer();
-        token = await ApiClient.instance.ambilCsrfToken();
       }
 
+      final token = await ApiClient.instance.ambilCsrfToken();
       final response = await ApiClient.instance.dio.post(
         '/login',
         data: {'username': username, 'password': password},
@@ -43,7 +46,8 @@ class AuthService {
       if (data is! Map || data['success'] != true) {
         throw AuthException('Balasan server tidak dikenali.');
       }
-      _loggedIn = true;
+
+      await _muatUser(username);
     } on DioException catch (e) {
       throw AuthException(_pesanError(e));
     } on AuthException {
@@ -57,16 +61,75 @@ class AuthService {
     try {
       await _logoutServer();
     } catch (_) {
-      // Server tidak terjangkau: status di aplikasi tetap dihapus.
+      // Server tidak terjangkau: session di aplikasi tetap dihapus.
     } finally {
-      _loggedIn = false;
+      AppSession.instance.clear();
     }
   }
 
+  /// Membaca data user dari halaman Laravel, lalu menyimpannya ke AppSession.
+  Future<void> _muatUser(String username) async {
+    final home = await _ambilHalaman('/home');
+
+    // Nama ada di navbar (layouts/tech-app.blade.php).
+    final name =
+        home.querySelector('.navbar a.dropdown-toggle')?.text.trim() ?? '';
+    if (name.isEmpty) {
+      throw AuthException('Data user tidak ditemukan di halaman /home.');
+    }
+
+    // Terakhir login ada di welcome.blade.php.
+    String? lastLogin;
+    for (final p in home.querySelectorAll('.welcome-section p')) {
+      final teks = p.text.trim();
+      if (teks.startsWith('Terakhir login:')) {
+        lastLogin = teks.substring('Terakhir login:'.length).trim();
+      }
+    }
+
+    // Role hanya ditampilkan Laravel untuk role tertentu.
+    String? roleName;
+    try {
+      final jobOrders = await _ambilHalaman('/user/job-orders');
+      for (final h6 in jobOrders.querySelectorAll('.alert h6')) {
+        final teks = h6.text.trim();
+        if (teks.startsWith('Your Role:')) {
+          roleName = teks.substring('Your Role:'.length).trim();
+        }
+      }
+    } on DioException catch (_) {
+      // Role bersifat opsional: login tetap dilanjutkan.
+    }
+
+    AppSession.instance.setUser(
+      UserModel(
+        id: null,
+        name: name,
+        username: username,
+        roleName: roleName,
+        lastLogin: lastLogin,
+        menus: HomeMenu.baca(home),
+      ),
+    );
+
+    // Sementara, untuk testing.
+    debugPrint('USER: $name | $username | $roleName | $lastLogin');
+  }
+
+  Future<Document> _ambilHalaman(String path) async {
+    final response = await ApiClient.instance.dio.get<String>(
+      path,
+      options: Options(
+        responseType: ResponseType.plain,
+        // Minta halaman HTML biasa, bukan balasan AJAX.
+        headers: {'Accept': 'text/html', 'X-Requested-With': ''},
+      ),
+    );
+    return html_parser.parse(response.data ?? '');
+  }
+
   Future<void> _logoutServer() async {
-    // Token diambil dari halaman yang hanya bisa dibuka setelah login.
-    final token = await ApiClient.instance
-        .ambilCsrfToken(path: '/user/job-orders');
+    final token = await ApiClient.instance.ambilCsrfToken(path: '/home');
     await ApiClient.instance.dio.post(
       '/logout',
       options: Options(headers: {'X-CSRF-TOKEN': token}),

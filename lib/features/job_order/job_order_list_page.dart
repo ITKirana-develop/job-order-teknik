@@ -4,9 +4,13 @@ import 'dart:math';
 import 'package:flutter/material.dart';
 
 import '../../core/navigation/app_routes.dart';
+import '../../core/session/app_session.dart';
+import '../profile/profile_page.dart';
+import 'assign_sheets.dart';
 import 'filter_sheets.dart';
 import 'job_order_detail_loader.dart';
 import 'job_order_service.dart';
+import 'progress_sheet.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -127,6 +131,9 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
 
+  void _openProfile() =>
+      Navigator.push(context, fadeRoute(const ProfilePage()));
+
   @override
   Widget build(BuildContext context) {
     final pages = max(1, (_total / _perPage).ceil());
@@ -232,7 +239,12 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                     color: Colors.white, fontSize: 11, fontWeight: FontWeight.w700)),
           ),
           const SizedBox(width: 8),
-          _circle(Icons.person_outline, () => _soon('Profil')),
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _navy),
+            onPressed: _openProfile,
+            icon: Text(AppSession.instance.currentUser?.initials ?? '',
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
         ]),
         const SizedBox(height: 14),
         TextField(
@@ -385,9 +397,20 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
               child: const Text('Lihat detail'),
             ),
           ),
-          const SizedBox(width: 8),
-          _circle(done ? Icons.description_outlined : Icons.list,
-              () => _soon(done ? 'Laporan' : 'Progres')),
+          // Hak akses mengikuti tombol di halaman web.
+          if (j.bisaProgres) ...[
+            const SizedBox(width: 8),
+            _circle(
+              Icons.list,
+              () => mulaiProgres(context, j,
+                  onBerubah: _load,
+                  onLanjut: () async {
+                final ok = await bukaSheetProgres(context,
+                    id: j.id, nomor: j.nomor, judul: j.judul);
+                if (ok && mounted) _load();
+              }),
+            ),
+          ],
         ]),
       ]),
     );
@@ -441,7 +464,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                 () => Navigator.popUntil(context, (r) => r.isFirst)),
             item(Icons.star_outline, 'Review', () => _soon('Review')),
             item(Icons.notifications_outlined, 'Notif', () => _soon('Notifikasi')),
-            item(Icons.person_outline, 'Profil', () => _soon('Profil')),
+            item(Icons.person_outline, 'Profil', _openProfile),
           ]),
         ),
       ),

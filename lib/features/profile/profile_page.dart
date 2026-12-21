@@ -4,41 +4,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/auth/auth_service.dart';
+import '../../core/network/api_client.dart';
 import '../../core/navigation/app_routes.dart';
+import '../../core/session/app_session.dart';
 import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
 import '../auth/login_page.dart';
+import '../job_order/job_order_service.dart';
 
 // Token dari desain HTML yang belum ada di AppColors (soft-amber).
 // Boleh dipindah ke app_colors.dart.
-const _softAmber = Color(0xFFFEF0C7);
-const _softAmberInk = Color(0xFF7A4F01);
 
 class ProfilePage extends StatelessWidget {
-  const ProfilePage({
-    super.key,
-    // TODO: ganti dengan data user dari AuthService / API.
-    this.name = 'Super Administrator',
-    this.role = 'PJ Departemen Sarpras',
-    this.username = 'superadmin',
-    this.email = 'sarpras@k-weed.id',
-    this.phone = '0812-3456-7890',
-    this.department = 'Sarpras',
-    this.jobOrderCount = 6,
-    this.doneCount = 4,
-    this.rating = 4.9,
-  });
-
-  final String name, role, username, email, phone, department;
-  final int jobOrderCount, doneCount;
-  final double rating;
+  const ProfilePage({super.key});
 
   static const double _avatar = 96;
-
-  String get _initials {
-    final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
-    return parts.take(2).map((e) => e[0].toUpperCase()).join();
-  }
 
   void _soon(BuildContext context, String feature) =>
       ScaffoldMessenger.of(context)
@@ -66,7 +46,6 @@ class ProfilePage extends StatelessWidget {
     );
     if (ok != true || !context.mounted) return;
 
-    // TODO: sesuaikan nama method dengan AuthService kamu.
     await AuthService.instance.logout();
     if (!context.mounted) return;
     Navigator.of(context).pushAndRemoveUntil(
@@ -78,6 +57,13 @@ class ProfilePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
+
+    // Semua data user dibaca dari satu sumber.
+    // Tanda '-' berarti datanya belum tersedia dari Laravel.
+    final user = AppSession.instance.currentUser;
+    final name = user?.name ?? '-';
+    final role = user?.roleName;
+    final username = user?.username ?? '-';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
@@ -121,22 +107,12 @@ class ProfilePage extends StatelessWidget {
                     Align(
                       alignment: Alignment.bottomCenter,
                       heightFactor: 0.5,
-                      child: _Avatar(initials: _initials, size: _avatar),
+                      child: _Avatar(initials: user?.initials ?? '', size: _avatar),
                     ),
                     Padding(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                       child: IntrinsicHeight(
-                        child: Row(
-                          children: [
-                            _Stat(value: '$jobOrderCount', label: 'Job Order'),
-                            _Stat(
-                              value: '$doneCount',
-                              label: 'Selesai',
-                              bordered: true,
-                            ),
-                            _Stat(value: rating.toStringAsFixed(1), label: 'Rating'),
-                          ],
-                        ),
+                        child: const _Statistik(),
                       ),
                     ),
                   ],
@@ -171,34 +147,10 @@ class ProfilePage extends StatelessWidget {
                           icon: Icons.person_outline_rounded,
                           bg: AppColors.softBlue,
                           fg: AppColors.softBlueInk,
-                          label: 'Username',
-                          value: username,
+                          label: 'Full Name',
+                          value: name,
                         ),
-                        const _Line(),
-                        _InfoRow(
-                          icon: Icons.mail_outline_rounded,
-                          bg: AppColors.softCyan,
-                          fg: AppColors.softCyanInk,
-                          label: 'Email',
-                          value: email,
-                        ),
-                        const _Line(),
-                        _InfoRow(
-                          icon: Icons.phone_outlined,
-                          bg: _softAmber,
-                          fg: _softAmberInk,
-                          label: 'No. HP',
-                          value: phone,
-                          tabular: true,
-                        ),
-                        const _Line(),
-                        _InfoRow(
-                          icon: Icons.apartment_rounded,
-                          bg: AppColors.softGray,
-                          fg: AppColors.softGrayInk,
-                          label: 'Departemen',
-                          value: department,
-                        ),
+                        _DataAkun(username: username),
                         const _Line(),
                         _InfoRow(
                           icon: Icons.logout_rounded,
@@ -231,7 +183,8 @@ class _Header extends StatelessWidget {
   });
 
   final double top;
-  final String name, role;
+  final String name;
+  final String? role;
   final VoidCallback onBack, onBell;
 
   @override
@@ -310,7 +263,7 @@ class _Header extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$role • K-WEED',
+                  role == null ? 'K-WEED' : '$role • K-WEED',
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: AppColors.surfaceContainer,
@@ -405,6 +358,109 @@ class _Avatar extends StatelessWidget {
           letterSpacing: -0.6,
         ),
       ),
+    );
+  }
+}
+
+/// Jumlah Job Order diambil dari daftar di web (sesuai hak akses role).
+class _Statistik extends StatefulWidget {
+  const _Statistik();
+
+  @override
+  State<_Statistik> createState() => _StatistikState();
+}
+
+class _StatistikState extends State<_Statistik> {
+  String _total = '-', _selesai = '-';
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final service = JobOrderService.instance;
+      final semua = await service.ambilDaftar();
+      final selesai = await service.ambilDaftar(status: 'completed');
+      if (!mounted) return;
+      setState(() {
+        _total = '${semua.total}';
+        _selesai = '${selesai.total}';
+      });
+    } catch (_) {
+      // Gagal memuat: tetap tampil '-'.
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        _Stat(value: _total, label: 'Job Order'),
+        _Stat(value: _selesai, label: 'Selesai', bordered: true),
+      ],
+    );
+  }
+}
+
+/// Data dari User Management. Laravel hanya mengizinkan superadmin, admin,
+/// dan admin-technic; role lain mendapat 403 sehingga tampil '-'.
+class _DataAkun extends StatefulWidget {
+  const _DataAkun({required this.username});
+  final String username;
+
+  @override
+  State<_DataAkun> createState() => _DataAkunState();
+}
+
+class _DataAkunState extends State<_DataAkun> {
+  Map? _data;
+
+  @override
+  void initState() {
+    super.initState();
+    _muat();
+  }
+
+  Future<void> _muat() async {
+    try {
+      final res = await ApiClient.instance.dio.get(
+        '/users/data',
+        queryParameters: {'search': widget.username, 'per_page': 50},
+      );
+      final cocok = (res.data['data'] as List)
+          .where((u) => u['username'] == widget.username);
+      if (cocok.isNotEmpty && mounted) {
+        setState(() => _data = cocok.first as Map);
+      }
+    } catch (_) {
+      // Tidak berhak atau gagal: biarkan '-'.
+    }
+  }
+
+  String _isi(Object? v) => (v == null || '$v'.isEmpty) ? '-' : '$v';
+
+  @override
+  Widget build(BuildContext context) {
+    final baris = [
+      (Icons.badge_outlined, 'Posisi', _isi(_data?['position']?['name'])),
+      (Icons.phone_outlined, 'No. HP', _isi(_data?['phone'])),
+    ];
+    return Column(
+      children: [
+        for (final b in baris) ...[
+          const _Line(),
+          _InfoRow(
+            icon: b.$1,
+            bg: AppColors.softGray,
+            fg: AppColors.softGrayInk,
+            label: b.$2,
+            value: b.$3,
+          ),
+        ],
+      ],
     );
   }
 }

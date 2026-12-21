@@ -20,12 +20,15 @@ class JobOrderRingkas {
     required this.prioritas,
     required this.persetujuan,
     required this.status,
+    required this.bisaProgres,
   });
 
   final int id;
   final String nomor, judul, lokasi, pembuat, pj, teknisi, klasifikasi, tanggal;
   // Nilai asli seperti di web, mis. '2', 'approved_by_spv', 'in_progress'.
   final String prioritas, persetujuan, status;
+  // true jika web menampilkan tombol Update Progress untuk user ini.
+  final bool bisaProgres;
 }
 
 class HalamanJobOrder {
@@ -118,6 +121,7 @@ class JobOrderService {
                 'Cancel': 'cancelled',
               }[_teks(cells[13].querySelector('span.badge'))] ??
               '',
+          bisaProgres: row.querySelector('.update-progress-btn') != null,
         ),
       );
     }
@@ -155,7 +159,8 @@ class JobOrderService {
 
   /// Hak approve/reject dibaca dari tombol di halaman web,
   /// sehingga aturannya persis mengikuti Laravel.
-  Future<({bool setujui, bool tolak})> ambilHak(int id, String nomor) async {
+  Future<({bool setujui, bool tolak, bool pj, bool teknisi, bool progres})>
+      ambilHak(int id, String nomor) async {
     final response = await ApiClient.instance.dio.get<String>(
       '/user/job-orders',
       queryParameters: {'search': nomor, 'per_page': 50},
@@ -168,7 +173,16 @@ class JobOrderService {
     bool ada(String fungsi) => document
         .querySelectorAll('#jobOrdersTable button')
         .any((b) => (b.attributes['onclick'] ?? '').contains('$fungsi($id,'));
-    return (setujui: ada('approveJobOrder'), tolak: ada('rejectJobOrder'));
+    bool tombol(String kelas) => document.querySelector(
+            '#jobOrdersTable .$kelas[data-job-order-id="$id"]') !=
+        null;
+    return (
+      setujui: ada('approveJobOrder'),
+      tolak: ada('rejectJobOrder'),
+      pj: tombol('assign-pj-btn'),
+      teknisi: tombol('assign-tech-btn'),
+      progres: tombol('update-progress-btn'),
+    );
   }
 
   Future<void> setujui(int id, String catatan) => _kirimKeputusan(

@@ -2,8 +2,10 @@
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
+import 'assign_sheets.dart';
 import 'job_order_detail_page.dart';
 import 'job_order_service.dart';
+import 'progress_sheet.dart';
 
 /// Mengambil data detail dulu, lalu menampilkan JobOrderDetailPage.
 class JobOrderDetailLoader extends StatefulWidget {
@@ -22,18 +24,43 @@ class _JobOrderDetailLoaderState extends State<JobOrderDetailLoader> {
   Future<_Data> _ambil() async {
     final service = JobOrderService.instance;
     final detail = await service.ambilDetail(widget.id);
-    var hak = (setujui: false, tolak: false);
+    var hak = (
+      setujui: false,
+      tolak: false,
+      pj: false,
+      teknisi: false,
+      progres: false,
+    );
     try {
       hak = await service.ambilHak(detail.id, detail.number);
     } catch (_) {
       // Detail tetap tampil, hanya tanpa tombol keputusan.
     }
-    return (detail: detail, setujui: hak.setujui, tolak: hak.tolak);
+    return (
+      detail: detail,
+      setujui: hak.setujui,
+      tolak: hak.tolak,
+      pj: hak.pj,
+      teknisi: hak.teknisi,
+      progres: hak.progres,
+    );
   }
 
   void _muatUlang() => setState(() {
         _data = _ambil();
       });
+
+  Future<void> _tetapkan(JobOrderDetail d, {required bool teknisi}) async {
+    final tersimpan = await bukaSheetTetapkan(context,
+        id: d.id, nomor: d.number, judul: d.title, teknisi: teknisi);
+    if (tersimpan && mounted) _muatUlang();
+  }
+
+  Future<void> _progres(JobOrderDetail d) async {
+    final ok = await bukaSheetProgres(context,
+        id: d.id, nomor: d.number, judul: d.title);
+    if (ok && mounted) _muatUlang();
+  }
 
   Future<void> _putuskan({required bool setuju}) async {
     final teks = await showDialog<String>(
@@ -74,6 +101,12 @@ class _JobOrderDetailLoaderState extends State<JobOrderDetailLoader> {
         if (selesai && !snapshot.hasError && data != null) {
           return JobOrderDetailPage(
             detail: data.detail,
+            bisaTetapkanPj: data.pj,
+            bisaTetapkanTeknisi: data.teknisi,
+            bisaProgres: data.progres,
+            onTetapkanPj: () => _tetapkan(data.detail, teknisi: false),
+            onTetapkanTeknisi: () => _tetapkan(data.detail, teknisi: true),
+            onProgres: () => _progres(data.detail),
             onApprove: data.setujui ? () => _putuskan(setuju: true) : null,
             onReject: data.tolak ? () => _putuskan(setuju: false) : null,
           );
@@ -99,7 +132,14 @@ class _JobOrderDetailLoaderState extends State<JobOrderDetailLoader> {
   }
 }
 
-typedef _Data = ({JobOrderDetail detail, bool setujui, bool tolak});
+typedef _Data = ({
+  JobOrderDetail detail,
+  bool setujui,
+  bool tolak,
+  bool pj,
+  bool teknisi,
+  bool progres,
+});
 
 /// Konfirmasi: catatan opsional saat setuju, alasan wajib saat tolak.
 class _DialogKeputusan extends StatefulWidget {

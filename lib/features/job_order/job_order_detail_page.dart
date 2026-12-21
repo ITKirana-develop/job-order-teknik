@@ -1,6 +1,10 @@
 // lib/features/job_order/job_order_detail_page.dart
+import 'package:dio/dio.dart';
+import 'package:file_saver/file_saver.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
 
 // ===================== MODEL & DATA =====================
@@ -175,29 +179,45 @@ const _flowLabels = {
 /// Halaman Detail Job Order.
 /// Beri [detail] dari API; kalau null, sementara pakai [sampleDetail].
 class JobOrderDetailPage extends StatelessWidget {
-  JobOrderDetailPage({super.key, JobOrderDetail? detail, this.onApprove, this.onReject})
+  JobOrderDetailPage({
+    super.key,
+    JobOrderDetail? detail,
+    this.onApprove,
+    this.onReject,
+    this.onTetapkanPj,
+    this.onTetapkanTeknisi,
+    this.onProgres,
+    this.bisaTetapkanPj = false,
+    this.bisaTetapkanTeknisi = false,
+    this.bisaProgres = false,
+  })
       : detail = detail ?? sampleDetail;
 
   final JobOrderDetail detail;
 
   /// Diisi hanya jika user berhak; kalau null, tombolnya tidak tampil.
   final VoidCallback? onApprove, onReject;
+  final VoidCallback? onTetapkanPj, onTetapkanTeknisi, onProgres;
+
+  /// Hak akses, mengikuti tombol di halaman web.
+  final bool bisaTetapkanPj, bisaTetapkanTeknisi, bisaProgres;
 
   void _soon(BuildContext c, String fitur) => ScaffoldMessenger.of(c)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text('$fitur belum tersedia')));
 
-  /// Aksi utama di bawah, mengikuti aturan tombol di blade.
-  /// TODO: batasi per role (superadmin/spv-technic/admin-technic untuk PJ; PJ/admin untuk teknisi).
+  /// Aksi utama di bawah. Null berarti user tidak berhak.
   ({String label, IconData icon, String fitur})? get _action {
-    final d = detail;
-    if (d.status == 'completed' || d.status == 'cancelled') return null;
-    if (d.approvalStatus != 'approved') return null;
-    if (!d.hasPj) return (label: 'Tetapkan PJ Teknik', icon: Icons.person_add_alt_1, fitur: 'Tetapkan PJ');
-    if (!d.hasTechnician) {
+    if (bisaTetapkanPj) {
+      return (label: 'Tetapkan PJ Teknik', icon: Icons.person_add_alt_1, fitur: 'Tetapkan PJ');
+    }
+    if (bisaTetapkanTeknisi) {
       return (label: 'Tetapkan Teknisi', icon: Icons.engineering_outlined, fitur: 'Tetapkan Teknisi');
     }
-    return (label: 'Update Progres', icon: Icons.checklist_rounded, fitur: 'Update Progres');
+    if (bisaProgres) {
+      return (label: 'Update Progres', icon: Icons.checklist_rounded, fitur: 'Update Progres');
+    }
+    return null;
   }
 
   @override
@@ -255,7 +275,12 @@ class JobOrderDetailPage extends StatelessWidget {
                 _photoCard(context, 'Foto selesai (After)', d.completedPhotoUrl!,
                     note: d.completedAt == null ? null : 'Selesai ${formatTanggal(d.completedAt)}'),
               if (d.approvals.isNotEmpty) _approvalCard(d),
-              if (action != null) _actionButton(context, action.label, action.icon, action.fitur),
+              if (action != null) _actionButton(context, action.label, action.icon, action.fitur,
+                  onTap: switch (action.fitur) {
+                    'Tetapkan PJ' => onTetapkanPj,
+                    'Tetapkan Teknisi' => onTetapkanTeknisi,
+                    _ => onProgres,
+                  }),
               if (onApprove != null)
                 _actionButton(context, 'Setujui', Icons.check_rounded, '', onTap: onApprove),
               if (onReject != null)
@@ -462,12 +487,47 @@ class JobOrderDetailPage extends StatelessWidget {
     );
   }
 
+  // Foto diambil lewat route unduh Laravel supaya sesi login ikut terkirim.
+  String _pathFoto(String url) {
+    final tipe = url == detail.completedPhotoUrl ? 'completed' : 'initial';
+    return '/user/job-orders/${detail.id}/download-photo/$tipe';
+  }
+
+  Future<void> _unduh(BuildContext context, String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final bytes = await _ambilFoto(_pathFoto(url));
+      final ext = Uri.parse(url).path.split('.').last.toLowerCase();
+      final png = ext == 'png', gif = ext == 'gif';
+      final nama = '${detail.number}-'
+          '${url == detail.completedPhotoUrl ? 'after' : 'before'}';
+      final ekstensi = png || gif ? ext : 'jpg';
+      final mime = png
+          ? MimeType.png
+          : gif
+              ? MimeType.gif
+              : MimeType.jpeg;
+      if (kIsWeb) {
+        await FileSaver.instance.saveFile(
+            name: nama, bytes: bytes, fileExtension: ekstensi, mimeType: mime);
+      } else {
+        // Android: user memilih sendiri lokasi simpan.
+        await FileSaver.instance.saveAs(
+            name: nama, bytes: bytes, fileExtension: ekstensi, mimeType: mime);
+      }
+    } catch (_) {
+      messenger.showSnackBar(
+          const SnackBar(content: Text('Gagal mengunduh foto.')));
+    }
+  }
+
   Widget _image(String url, {BoxFit? fit}) {
     Widget rusak(BuildContext _, Object __, StackTrace? ___) =>
         const Center(child: Icon(Icons.broken_image_outlined, color: AppColors.inkMuted));
     return url.startsWith('assets/')
         ? Image.asset(url, fit: fit, errorBuilder: rusak)
-        : Image.network(url, fit: fit, errorBuilder: rusak);
+        : _FotoServer(
+            path: _pathFoto(url), fit: fit, errorBuilder: rusak);
   }
 
   Widget _photoCard(BuildContext context, String title, String url, {String? note}) => _card(title, [
@@ -484,8 +544,7 @@ class JobOrderDetailPage extends StatelessWidget {
         Row(children: [
           Expanded(child: _outlineBtn(Icons.open_in_new, 'Ukuran penuh', () => _fullSize(context, url))),
           const SizedBox(width: 10),
-          // TODO: unduh lewat /user/job-orders/{id}/download-photo/{initial|completed}
-          Expanded(child: _outlineBtn(Icons.download_outlined, 'Unduh', () => _soon(context, 'Unduh'))),
+          Expanded(child: _outlineBtn(Icons.download_outlined, 'Unduh', () => _unduh(context, url))),
         ]),
       ]);
 
@@ -603,6 +662,45 @@ class JobOrderDetailPage extends StatelessWidget {
 }
 
 /// Garis putus-putus untuk "Belum ada PJ / teknisi".
+Future<Uint8List> _ambilFoto(String path) async {
+  final res = await ApiClient.instance.dio.get<List<int>>(
+    path,
+    options: Options(
+        responseType: ResponseType.bytes, headers: {'Accept': 'image/*'}),
+  );
+  return Uint8List.fromList(res.data!);
+}
+
+class _FotoServer extends StatefulWidget {
+  const _FotoServer(
+      {required this.path, required this.errorBuilder, this.fit});
+  final String path;
+  final BoxFit? fit;
+  final ImageErrorWidgetBuilder errorBuilder;
+
+  @override
+  State<_FotoServer> createState() => _FotoServerState();
+}
+
+class _FotoServerState extends State<_FotoServer> {
+  late final Future<Uint8List> _bytes = _ambilFoto(widget.path);
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<Uint8List>(
+        future: _bytes,
+        builder: (context, s) {
+          if (s.hasError) {
+            return widget.errorBuilder(context, s.error!, s.stackTrace);
+          }
+          if (!s.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return Image.memory(s.data!,
+              fit: widget.fit, errorBuilder: widget.errorBuilder);
+        },
+      );
+}
+
 class _DashedPill extends CustomPainter {
   const _DashedPill(this.color);
   final Color color;
