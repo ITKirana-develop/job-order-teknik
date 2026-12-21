@@ -175,9 +175,13 @@ const _flowLabels = {
 /// Halaman Detail Job Order.
 /// Beri [detail] dari API; kalau null, sementara pakai [sampleDetail].
 class JobOrderDetailPage extends StatelessWidget {
-  JobOrderDetailPage({super.key, JobOrderDetail? detail}) : detail = detail ?? sampleDetail;
+  JobOrderDetailPage({super.key, JobOrderDetail? detail, this.onApprove, this.onReject})
+      : detail = detail ?? sampleDetail;
 
   final JobOrderDetail detail;
+
+  /// Diisi hanya jika user berhak; kalau null, tombolnya tidak tampil.
+  final VoidCallback? onApprove, onReject;
 
   void _soon(BuildContext c, String fitur) => ScaffoldMessenger.of(c)
     ..hideCurrentSnackBar()
@@ -252,6 +256,11 @@ class JobOrderDetailPage extends StatelessWidget {
                     note: d.completedAt == null ? null : 'Selesai ${formatTanggal(d.completedAt)}'),
               if (d.approvals.isNotEmpty) _approvalCard(d),
               if (action != null) _actionButton(context, action.label, action.icon, action.fitur),
+              if (onApprove != null)
+                _actionButton(context, 'Setujui', Icons.check_rounded, '', onTap: onApprove),
+              if (onReject != null)
+                _actionButton(context, 'Tolak', Icons.close_rounded, '',
+                    onTap: onReject, color: AppColors.error),
             ],
           ),
         ),
@@ -269,15 +278,17 @@ class JobOrderDetailPage extends StatelessWidget {
     return '${dua(d.day)}/${dua(d.month)}/${d.year} ${dua(d.hour)}:${dua(d.minute)}';
   }
 
-  Widget _actionButton(BuildContext context, String label, IconData icon, String fitur) => Padding(
+  Widget _actionButton(BuildContext context, String label, IconData icon, String fitur,
+          {VoidCallback? onTap, Color color = AppColors.navy}) =>
+      Padding(
         padding: const EdgeInsets.only(top: 24),
         child: Material(
-          color: AppColors.navy,
+          color: color,
           elevation: 6,
           borderRadius: BorderRadius.circular(30),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: () => _soon(context, fitur),
+            onTap: onTap ?? () => _soon(context, fitur),
             child: Padding(
               padding: const EdgeInsets.fromLTRB(24, 10, 10, 10),
               child: Row(children: [
@@ -285,7 +296,7 @@ class JobOrderDetailPage extends StatelessWidget {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: Colors.white,
-                  child: Icon(icon, color: AppColors.navy, size: 20),
+                  child: Icon(icon, color: color, size: 20),
                 ),
               ]),
             ),

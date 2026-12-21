@@ -153,6 +153,65 @@ class JobOrderService {
     }
   }
 
+  /// Hak approve/reject dibaca dari tombol di halaman web,
+  /// sehingga aturannya persis mengikuti Laravel.
+  Future<({bool setujui, bool tolak})> ambilHak(int id, String nomor) async {
+    final response = await ApiClient.instance.dio.get<String>(
+      '/user/job-orders',
+      queryParameters: {'search': nomor, 'per_page': 50},
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Accept': 'text/html'},
+      ),
+    );
+    final document = html_parser.parse(response.data ?? '');
+    bool ada(String fungsi) => document
+        .querySelectorAll('#jobOrdersTable button')
+        .any((b) => (b.attributes['onclick'] ?? '').contains('$fungsi($id,'));
+    return (setujui: ada('approveJobOrder'), tolak: ada('rejectJobOrder'));
+  }
+
+  Future<void> setujui(int id, String catatan) => _kirimKeputusan(
+        id,
+        'approve',
+        {'notes': catatan},
+        const ['approved_by_spv', 'approved'],
+      );
+
+  Future<void> tolak(int id, String alasan) => _kirimKeputusan(
+        id,
+        'reject',
+        {'rejection_reason': alasan},
+        const ['rejected'],
+      );
+
+  Future<void> _kirimKeputusan(
+    int id,
+    String aksi,
+    Map<String, String> isi,
+    List<String> statusBerhasil,
+  ) async {
+    final sebelum = (await ambilDetail(id)).approvalStatus;
+    final token = await ApiClient.instance
+        .ambilCsrfToken(path: '/user/job-orders');
+    try {
+      await ApiClient.instance.dio.post(
+        '/user/job-orders/$id/$aksi',
+        data: isi,
+        options: Options(
+          contentType: Headers.formUrlEncodedContentType,
+          headers: {'X-CSRF-TOKEN': token},
+        ),
+      );
+    } on DioException {
+      // Route ini membalas redirect, jadi hasilnya dipastikan di bawah.
+    }
+    final sesudah = (await ambilDetail(id)).approvalStatus;
+    if (sesudah == sebelum || !statusBerhasil.contains(sesudah)) {
+      throw Exception('Keputusan tidak tersimpan. Cek hak akses atau status JO.');
+    }
+  }
+
   String _teks(Element? element) => element?.text.trim() ?? '-';
 
   // "Nama - Role" menjadi "Nama".

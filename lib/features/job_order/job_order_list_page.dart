@@ -378,7 +378,10 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                 overlayColor: _blue,
                 minimumSize: const Size.fromHeight(46),
               ),
-              onPressed: () => Navigator.push(context, fadeRoute(JobOrderDetailLoader(id: j.id))),
+              onPressed: () async {
+                await Navigator.push(context, fadeRoute(JobOrderDetailLoader(id: j.id)));
+                if (mounted) _load(); // status mungkin berubah
+              },
               child: const Text('Lihat detail'),
             ),
           ),
