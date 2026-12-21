@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../core/navigation/app_routes.dart';
 import 'filter_sheets.dart';
-import 'job_order_detail_page.dart';
+import 'job_order_detail_loader.dart';
+import 'job_order_service.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -26,29 +27,10 @@ const _classifications = {
   'Produksi': 'Produksi', 'Sipil': 'Sipil', 'Workshop': 'Workshop', 'WTP-WWTP': 'WTP-WWTP',
 };
 const _approvals = {
-  'draft': 'Draft', 'pending_approval': 'SPV OK',
+  'draft': 'Draft', 'pending_approval': 'Pending', 'approved_by_spv': 'SPV OK',
   'approved': 'Disetujui', 'rejected': 'Ditolak',
 };
 const _perPages = {'10': '10 per halaman', '25': '25 per halaman', '50': '50 per halaman'};
-
-class _Job {
-  const _Job(this.number, this.title, this.location, this.status, this.classification,
-      this.approval, this.priority, this.creator, this.date,
-      {this.pj = '-', this.technician = '-'});
-  final String number, title, location, status, classification, approval, priority;
-  final String creator, date, pj, technician;
-}
-
-// TODO: ganti data contoh ini dengan data dari API Laravel
-const _sample = [
-  _Job('JO-000043', 'Aku test job order', 'Produksi, CSR', 'pending', 'forklift',
-      'approved', '2', 'Pj Sarpras test', '30/10/26'),
-  _Job('JO-000042', 'Test job order sarpras', 'Produksi, LINE 1', 'pending', 'Sipil',
-      'pending_approval', '2', 'Pj Sarpras test', '30/10/26'),
-  _Job('JO-000038', 'Test job order CSR', 'Produksi, CSR', 'completed',
-      'Mayekawa-CSR-CHILL-AC', 'approved', '4', 'PJ CSR', '28/09/26',
-      pj: 'PJ Technic', technician: 'TestPjTech, teknisi-1'),
-];
 
 class JobOrderListPage extends StatefulWidget {
   const JobOrderListPage({super.key});
@@ -64,28 +46,75 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
   String _query = '';
   int _page = 1;
 
+  List<JobOrderRingkas> _items = [];
+  int _total = 0;
+  bool _loading = true;
+  String? _error;
+  int _request = 0; // supaya balasan lama tidak menimpa yang baru
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
   @override
   void dispose() {
     _search.dispose();
     super.dispose();
   }
 
-  List<_Job> get _results => _sample.where((j) {
-        bool ok(String key, String value) => (_applied[key] ?? '').isEmpty || _applied[key] == value;
-        return '${j.number} ${j.title} ${j.location}'.toLowerCase().contains(_query) &&
-            ok('status', j.status) &&
-            ok('priority', j.priority) &&
-            ok('class', j.classification) &&
-            ok('approval', j.approval);
-      }).toList();
+  int get _perPage {
+    final v = _applied['perPage'] ?? '';
+    return v.isEmpty ? 10 : int.parse(v);
+  }
+
+  Future<void> _load() async {
+    final request = ++_request;
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await JobOrderService.instance.ambilDaftar(
+        page: _page,
+        perPage: _perPage,
+        search: _query,
+        status: _applied['status'] ?? '',
+        priority: _applied['priority'] ?? '',
+        classification: _applied['class'] ?? '',
+        approval: _applied['approval'] ?? '',
+      );
+      if (!mounted || request != _request) return;
+      setState(() {
+        _items = data.items;
+        _total = data.total;
+        _loading = false;
+      });
+    } catch (e) {
+      if (!mounted || request != _request) return;
+      setState(() {
+        _items = [];
+        _total = 0;
+        _loading = false;
+        _error = 'Gagal memuat data.\n$e';
+      });
+    }
+  }
+
+  void _goTo(int page) {
+    _page = page;
+    _load();
+  }
 
   void _apply() {
     FocusScope.of(context).unfocus();
     setState(() {
       _applied = Map.of(_filter);
-      _query = _search.text.trim().toLowerCase();
+      _query = _search.text.trim();
       _page = 1;
     });
+    _load();
   }
 
   void _reset() {
@@ -100,11 +129,9 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
 
   @override
   Widget build(BuildContext context) {
-    final all = _results;
-    final perPage = int.parse(_applied['perPage'] ?? '10');
-    final pages = max(1, (all.length / perPage).ceil());
-    final start = (_page - 1) * perPage;
-    final items = all.skip(start).take(perPage).toList();
+    final pages = max(1, (_total / _perPage).ceil());
+    final start = (_page - 1) * _perPage;
+    final items = _items;
 
     return Scaffold(
       backgroundColor: _bg,
@@ -112,15 +139,30 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
       body: ListView(
         padding: EdgeInsets.zero,
         children: [
-          _header(all.length),
-          if (items.isEmpty)
+          _header(_total),
+          if (_loading)
+            const Padding(
+              padding: EdgeInsets.all(40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else if (_error != null)
+            Padding(
+              padding: const EdgeInsets.all(40),
+              child: Column(children: [
+                Text(_error!, textAlign: TextAlign.center),
+                const SizedBox(height: 12),
+                OutlinedButton(onPressed: _load, child: const Text('Coba lagi')),
+              ]),
+            )
+          else if (items.isEmpty)
             const Padding(
               padding: EdgeInsets.all(40),
               child: Text('Tidak ada pesanan yang cocok. Coba reset filter.',
                   textAlign: TextAlign.center),
             ),
-          for (final job in items) _jobCard(job),
-          if (items.isNotEmpty)
+          if (!_loading)
+            for (final job in items) _jobCard(job),
+          if (!_loading && items.isNotEmpty)
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
               child: Wrap(
@@ -128,11 +170,11 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 spacing: 8,
                 children: [
-                  Text('${start + 1}–${start + items.length} dari ${all.length}'),
+                  Text('${start + 1}–${start + items.length} dari $_total'),
                   Row(mainAxisSize: MainAxisSize.min, children: [
                     IconButton.outlined(
                       icon: const Icon(Icons.chevron_left),
-                      onPressed: _page > 1 ? () => setState(() => _page--) : null,
+                      onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 6),
@@ -144,7 +186,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                     ),
                     IconButton.outlined(
                       icon: const Icon(Icons.chevron_right),
-                      onPressed: _page < pages ? () => setState(() => _page++) : null,
+                      onPressed: _page < pages ? () => _goTo(_page + 1) : null,
                     ),
                   ]),
                 ],
@@ -275,14 +317,14 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
           _ => FilterKind.perPage,
         };
         final result = await showFilterSheet(context, kind,
-            selected: value, total: _results.length);
+            selected: value, total: _total);
         if (result != null && mounted) setState(() => _filter[key] = result);
       },
       icon: const Icon(Icons.keyboard_arrow_down, size: 14),
     );
   }
 
-  Widget _jobCard(_Job j) {
+  Widget _jobCard(JobOrderRingkas j) {
     final done = j.status == 'completed';
     return Container(
       margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
@@ -299,7 +341,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(
-            child: Text(j.number,
+            child: Text(j.nomor,
                 style: const TextStyle(color: _navy, fontWeight: FontWeight.w700)),
           ),
           Container(
@@ -308,25 +350,25 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
               color: done ? const Color(0xFF0F7A55) : _blue,
               borderRadius: BorderRadius.circular(20),
             ),
-            child: Text(_statuses[j.status] ?? j.status,
+            child: Text(_statuses[j.status] ?? '-',
                 style: const TextStyle(
                     color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
           ),
         ]),
         const SizedBox(height: 10),
-        Text(j.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
+        Text(j.judul, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         Row(children: [
           const Icon(Icons.location_on_outlined, size: 16, color: _navy),
           const SizedBox(width: 4),
-          Expanded(child: Text(j.location)),
+          Expanded(child: Text(j.lokasi)),
         ]),
         const SizedBox(height: 12),
-        _info('Klasifikasi', _classifications[j.classification]!),
-        _info('Persetujuan', _approvals[j.approval]!),
-        _info('Prioritas', _priorities[j.priority]!),
+        _info('Klasifikasi', _classifications[j.klasifikasi] ?? j.klasifikasi),
+        _info('Persetujuan', _approvals[j.persetujuan] ?? '-'),
+        _info('Prioritas', _priorities[j.prioritas] ?? '-'),
         const Divider(color: _line),
-        _pair(_info('Dibuat oleh', j.creator), _info('Jadwal', j.date)),
-        _pair(_info('PJ Teknik', j.pj), _info('Teknisi', j.technician)),
+        _pair(_info('Dibuat oleh', j.pembuat), _info('Jadwal', j.tanggal)),
+        _pair(_info('PJ Teknik', j.pj), _info('Teknisi', j.teknisi)),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
@@ -336,7 +378,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                 overlayColor: _blue,
                 minimumSize: const Size.fromHeight(46),
               ),
-              onPressed: () => Navigator.push(context, fadeRoute(JobOrderDetailPage())),
+              onPressed: () => Navigator.push(context, fadeRoute(JobOrderDetailLoader(id: j.id))),
               child: const Text('Lihat detail'),
             ),
           ),

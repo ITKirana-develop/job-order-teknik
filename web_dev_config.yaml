@@ -1,0 +1,12 @@
+# Lokasi: C:\laragon\www\job-order-teknik\web_dev_config.yaml
+# Hanya untuk pengujian di Chrome (butuh Flutter 3.38 ke atas).
+server:
+  proxy:
+    - target: "http://127.0.0.1:8000/"
+      prefix: "/login"
+    - target: "http://127.0.0.1:8000/"
+      prefix: "/logout"
+    - target: "http://127.0.0.1:8000/"
+      prefix: "/user/"
+    - target: "http://127.0.0.1:8000/"
+      prefix: "/api/"
