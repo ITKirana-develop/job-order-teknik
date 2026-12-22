@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/navigation/app_routes.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
+import '../notif/notif_page.dart';
 import '../profile/profile_page.dart';
 import 'review_data.dart';
 
@@ -46,12 +47,9 @@ class _ReviewPageState extends State<ReviewPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFE3F1FD),
-      bottomNavigationBar: AppBottomBar(
+      bottomNavigationBar: NotifBottomBar(
         current: AppTab.review,
         onHome: () => Navigator.popUntil(context, (r) => r.isFirst),
-        onNotif: () => ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(const SnackBar(content: Text('Notifikasi belum tersedia'))),
         onProfile: () => Navigator.push(context, fadeRoute(const ProfilePage())),
       ),
       body: Column(children: [

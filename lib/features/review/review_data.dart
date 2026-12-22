@@ -15,7 +15,7 @@ class ReviewItem {
     required this.penerima,
     required this.peranPenerima,
     required this.selesai,
-    this.milikSaya = true,
+    required this.pemilik,
     this.rating,
     this.tags = const [],
     this.pesan,
@@ -29,7 +29,13 @@ class ReviewItem {
 
   /// Tanggal jadwal JO (kolom "Jadwal" di daftar).
   final DateTime selesai;
-  final bool milikSaya;
+
+  /// Username pembuat JO yang memberi review.
+  final String pemilik;
+
+  /// JO ini milik user yang sedang login?
+  bool get milikSaya =>
+      pemilik.isNotEmpty && pemilik == AppSession.instance.currentUser?.username;
 
   int? rating;
   List<String> tags;
@@ -74,6 +80,7 @@ class ReviewStore extends ChangeNotifier {
           penerima: adaTeknisi ? j.teknisi : j.pj,
           peranPenerima: adaTeknisi ? 'Teknisi' : 'PJ Teknik',
           selesai: _tanggal(j.tanggal),
+          pemilik: AppSession.instance.currentUser?.username ?? '',
         );
       });
 

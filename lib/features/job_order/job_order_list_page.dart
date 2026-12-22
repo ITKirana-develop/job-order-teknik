@@ -11,6 +11,7 @@ import 'filter_sheets.dart';
 import 'job_order_detail_loader.dart';
 import 'job_order_service.dart';
 import 'progress_sheet.dart';
+import '../notif/notif_page.dart';
 import '../review/review_access.dart';
 import '../review/review_jo_section.dart';
 import '../review/review_page.dart';
@@ -475,7 +476,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                   fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
                 ),
               ),
-            item(Icons.notifications_outlined, 'Notif', () => _soon('Notifikasi')),
+            item(Icons.notifications_outlined, 'Notif', () => bukaNotif(context)),
             item(Icons.person_outline, 'Profil', _openProfile),
           ]),
         ),

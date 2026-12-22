@@ -11,6 +11,9 @@ import '../../core/theme/app_colors.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
 import '../auth/login_page.dart';
 import '../job_order/job_order_service.dart';
+import '../notif/notif_page.dart';
+import '../review/review_access.dart';
+import '../review/review_page.dart';
 
 // Token dari desain HTML yang belum ada di AppColors (soft-amber).
 // Boleh dipindah ke app_colors.dart.
@@ -70,14 +73,26 @@ class ProfilePage extends StatelessWidget {
         statusBarColor: Colors.transparent,
       ),
       child: Scaffold(
-        backgroundColor: AppColors.warmConcrete,
-        bottomNavigationBar: AppBottomBar(
+        backgroundColor: const Color(0xFFE3F1FD),
+        bottomNavigationBar: NotifBottomBar(
           current: AppTab.profile,
           onHome: () => Navigator.of(context).maybePop(),
-          onReview: () => _soon(context, 'Review'),
-          onNotif: () => _soon(context, 'Notifikasi'),
+          onReview: () => Navigator.of(context).push(
+            fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+          ),
         ),
-        body: SingleChildScrollView(
+        body: Container(
+          width: double.infinity,
+          height: double.infinity,
+          // Latar batik biru, sama seperti halaman Review dan daftar JO.
+          decoration: const BoxDecoration(
+            color: Color(0xFFE3F1FD),
+            image: DecorationImage(
+              image: AssetImage('assets/images/header_bg.jpeg'),
+              repeat: ImageRepeat.repeat,
+            ),
+          ),
+          child: SingleChildScrollView(
           child: Column(
             children: [
               // ── Kartu atas: foto + avatar + statistik ──────────────
@@ -101,7 +116,7 @@ class ProfilePage extends StatelessWidget {
                       name: name,
                       role: role,
                       onBack: () => Navigator.of(context).maybePop(),
-                      onBell: () => _soon(context, 'Notifikasi'),
+                      onBell: () => bukaNotif(context),
                     ),
                     // Avatar menimpa header 48px (-mt-12).
                     Align(
@@ -168,6 +183,7 @@ class ProfilePage extends StatelessWidget {
             ],
           ),
         ),
+        ),
       ),
     );
   }
@@ -193,7 +209,7 @@ class _Header extends StatelessWidget {
       borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
       child: Stack(
         children: [
-          // Foto + overlay navy 80%
+          // Foto + overlay navy 40%
           Positioned.fill(
             child: Image.asset(
               'assets/images/login_bg.jpg',
@@ -201,7 +217,7 @@ class _Header extends StatelessWidget {
               errorBuilder: (_, __, ___) => const ColoredBox(color: AppColors.navy),
             ),
           ),
-          const Positioned.fill(child: ColoredBox(color: Color(0xCC193A65))),
+          const Positioned.fill(child: ColoredBox(color: Color(0x66193A65))),
           Padding(
             padding: EdgeInsets.fromLTRB(20, top + 20, 20, 64),
             child: Column(

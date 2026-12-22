@@ -5,6 +5,7 @@ import '../job_order/job_order_detail_loader.dart';
 import '../job_order/my_created_job_orders_page.dart';
 import '../job_order/my_created_loader.dart';
 import '../profile/profile_page.dart';
+import '../notif/notif_page.dart';
 import '../review/review_access.dart';
 import '../review/review_page.dart';
 import '../../core/navigation/app_routes.dart';
@@ -67,7 +68,7 @@ class HomePage extends StatelessWidget {
                     fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
                   );
                 case 2:
-                  _soon(pageContext, 'Notifikasi');
+                  bukaNotif(pageContext);
                 case 3:
                   _openProfile(pageContext);
               }
@@ -143,12 +144,11 @@ class HomePage extends StatelessWidget {
     return Scaffold(
       backgroundColor: _C.warmConcrete,
       extendBody: true, // foto menerus sampai ke belakang navigasi
-      bottomNavigationBar: AppBottomBar(
+      bottomNavigationBar: NotifBottomBar(
         current: AppTab.home,
         onReview: () => Navigator.of(context).push(
           fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
         ),
-        onNotif: () => _soon(context, 'Notifikasi'),
         onProfile: () => _openProfile(context),
       ),
       body: CustomScrollView(
