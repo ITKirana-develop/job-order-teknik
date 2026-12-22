@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import 'job_order_service.dart';
 import 'picker_sheet.dart';
 
 const _navy = Color(0xFF193A65);
@@ -29,6 +30,7 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
   bool _maintenance = false;
   bool _sending = false;
   Uint8List? _photo;
+  String? _photoName;
 
   static const _locations = {
     'Workshop': 'Workshop', 'Kantor': 'Kantor', 'Produksi': 'Produksi', 'NBB': 'NBB',
@@ -41,19 +43,36 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
     'Mayekawa-CSR-CHILL-AC': 'Mayekawa-CSR-CHILL-AC',
     'Produksi': 'Produksi', 'Sipil': 'Sipil', 'Workshop': 'Workshop', 'WTP-WWTP': 'WTP-WWTP',
   };
-  // Data contoh, nanti diganti dari database
-  static const _divisions = {
-    '1': 'Pemeliharaan', '2': 'Produksi', '3': 'Teknik', '4': 'Kontrol Kualitas',
-  };
-  static const _divisionCodes = {'1': 'MNT', '2': 'PROD', '3': 'ENG', '4': 'QC'};
-  static const _subAreas = {
-    '1': 'Line 1', '2': 'Line 2', '3': 'Line 3', '4': 'Line 4', '5': 'Line 5', '6': 'Line 6',
-  };
+  // Dibaca dari form web (ID = ID di database).
+  Map<String, String> _divisions = {};
+  Map<String, String> _divisionCodes = {};
+  Map<String, String> _subAreas = {};
   static const _categories = {
     'corrective': 'Corrective (kerusakan ringan)',
     'breakdown': 'Breakdown (mesin berhenti)',
     'improvement': 'Improvement (usulan)',
   };
+
+  @override
+  void initState() {
+    super.initState();
+    _muatOpsi();
+  }
+
+  Future<void> _muatOpsi() async {
+    try {
+      final opsi = await JobOrderService.instance.ambilOpsiForm();
+      if (!mounted) return;
+      setState(() {
+        _divisions = {for (final e in opsi.divisi.entries) e.key: e.value.nama};
+        _divisionCodes = {for (final e in opsi.divisi.entries) e.key: e.value.kode};
+        _subAreas = {for (final e in opsi.subArea.entries) e.key: e.value.nama};
+      });
+    } catch (e) {
+      if (!mounted) return;
+      _popup('Gagal memuat pilihan', '$e', isError: true);
+    }
+  }
 
   @override
   void dispose() {
@@ -73,7 +92,10 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
     } else if (bytes.length > 10 * 1024 * 1024) {
       _popup('Foto terlalu besar', 'Ukuran maksimal 10MB.', isError: true);
     } else {
-      setState(() => _photo = bytes);
+      setState(() {
+        _photo = bytes;
+        _photoName = file.name;
+      });
     }
   }
 
@@ -94,12 +116,28 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
       return;
     }
     setState(() => _sending = true);
-    // TODO: kirim ke API Laravel (multipart + token)
-    await Future.delayed(const Duration(seconds: 1));
-    if (!mounted) return;
-    setState(() => _sending = false);
-    await _popup('Simulasi berhasil', 'Data belum dikirim ke server.');
-    if (mounted) Navigator.maybePop(context);
+    try {
+      final nomor = await JobOrderService.instance.buatBaru(
+        judul: _title.text.trim(),
+        deskripsi: _desc.text.trim(),
+        lokasi: _location!,
+        klasifikasi: _classification!,
+        prioritas: _priority,
+        subArea: _location == 'Produksi' ? _subArea : null,
+        divisi: _division,
+        kategoriMaintenance: _maintenance ? _category : null,
+        foto: _photo,
+        namaFoto: _photoName,
+      );
+      if (!mounted) return;
+      setState(() => _sending = false);
+      await _popup('Berhasil', 'Job order $nomor berhasil dibuat.');
+      if (mounted) Navigator.maybePop(context);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _sending = false);
+      _popup('Gagal mengirim', '$e'.replaceFirst('Exception: ', ''), isError: true);
+    }
   }
 
   Future<void> _confirmReset() async {
@@ -113,6 +151,7 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
       _priority = 2;
       _maintenance = false;
       _photo = null;
+      _photoName = null;
     });
   }
 

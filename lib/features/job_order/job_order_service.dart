@@ -37,6 +37,11 @@ class HalamanJobOrder {
   final int total;
 }
 
+class OpsiForm {
+  const OpsiForm({required this.divisi, required this.subArea});
+  final Map<String, ({String nama, String kode})> divisi, subArea;
+}
+
 class JobOrderService {
   JobOrderService._();
   static final JobOrderService instance = JobOrderService._();
@@ -142,6 +147,14 @@ class JobOrderService {
         throw Exception('Balasan server tidak dikenali.');
       }
       final json = Map<String, dynamic>.from(data);
+      // Deskripsi dari web berisi tag HTML (<br>, <strong>): jadikan teks biasa.
+      final jo = json['jobOrder'];
+      if (jo is Map && jo['description'] is String) {
+        json['jobOrder'] = {
+          ...Map<String, dynamic>.from(jo),
+          'description': _bersihkanHtml(jo['description'] as String),
+        };
+      }
       // Laravel mengirim teks ini jika teknisi belum ada.
       if (json['technician_names'] == 'No Technician Assigned') {
         json['technician_names'] = null;
@@ -224,6 +237,114 @@ class JobOrderService {
     if (sesudah == sebelum || !statusBerhasil.contains(sesudah)) {
       throw Exception('Keputusan tidak tersimpan. Cek hak akses atau status JO.');
     }
+  }
+
+  /// Pilihan divisi dan line produksi dibaca dari form web,
+  /// supaya ID-nya sama dengan database.
+  Future<OpsiForm> ambilOpsiForm() async {
+    final response = await ApiClient.instance.dio.get<String>(
+      '/user/job-orders/create',
+      options: Options(
+        responseType: ResponseType.plain,
+        headers: {'Accept': 'text/html'},
+      ),
+    );
+    final document = html_parser.parse(response.data ?? '');
+    if (document.querySelector('#division_id') == null) {
+      throw Exception('Form tidak ditemukan. Mungkin sesi login habis.');
+    }
+
+    // "Nama (KODE)" menjadi nama dan kode.
+    Map<String, ({String nama, String kode})> baca(String selector) => {
+          for (final o in document.querySelectorAll('$selector option'))
+            if ((o.attributes['value'] ?? '').isNotEmpty)
+              o.attributes['value']!: () {
+                final m = RegExp(r'^(.*?)\s*\(([^()]*)\)\s*$')
+                    .firstMatch(o.text.trim());
+                return (
+                  nama: m?.group(1) ?? o.text.trim(),
+                  kode: m?.group(2) ?? '',
+                );
+              }(),
+        };
+
+    return OpsiForm(
+      divisi: baca('#division_id'),
+      subArea: baca('#sub_area_id'),
+    );
+  }
+
+  /// Membuat Job Order baru (sama dengan form di web).
+  Future<String> buatBaru({
+    required String judul,
+    required String deskripsi,
+    required String lokasi,
+    required String klasifikasi,
+    required int prioritas,
+    String? subArea,
+    String? divisi,
+    String? kategoriMaintenance,
+    List<int>? foto,
+    String? namaFoto,
+  }) async {
+    final token = await ApiClient.instance
+        .ambilCsrfToken(path: '/user/job-orders/create');
+    final form = FormData.fromMap({
+      'title': judul,
+      'description': deskripsi,
+      'main_location': lokasi,
+      'classification': klasifikasi,
+      'priority': prioritas,
+      if (subArea != null) 'sub_area_id': subArea,
+      if (divisi != null) 'division_id': divisi,
+      if (kategoriMaintenance != null) ...{
+        'is_maintenance_related': '1',
+        'maintenance_category': kategoriMaintenance,
+      },
+      if (foto != null)
+        'initial_attachment': MultipartFile.fromBytes(
+          foto,
+          filename: namaFoto ?? 'foto.jpg',
+        ),
+    });
+
+    try {
+      final response = await ApiClient.instance.dio.post(
+        '/user/job-orders',
+        data: form,
+        options: Options(headers: {'X-CSRF-TOKEN': token}),
+      );
+      final data = response.data;
+      if (data is Map && data['success'] == true) {
+        return '${data['job_number'] ?? ''}';
+      }
+      throw Exception('Balasan server tidak dikenali.');
+    } on DioException catch (e) {
+      final data = e.response?.data;
+      if (data is Map) {
+        final errors = data['errors'];
+        if (errors is Map && errors.isNotEmpty) {
+          throw Exception(errors.values
+              .expand((v) => v is List ? v : [v])
+              .map((v) => '• $v')
+              .join('\n'));
+        }
+        if (data['message'] != null) throw Exception('${data['message']}');
+      }
+      throw Exception(e.response?.statusCode == 419
+          ? 'Sesi/CSRF tidak cocok (419).'
+          : 'Tidak bisa terhubung ke server.');
+    }
+  }
+
+  String _bersihkanHtml(String teks) {
+    if (!teks.contains('<')) return teks;
+    final bersih = teks
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'</(p|div|li)>', caseSensitive: false), '\n');
+    return (html_parser.parseFragment(bersih).text ?? teks)
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
+        .trim();
   }
 
   String _teks(Element? element) => element?.text.trim() ?? '-';
