@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import '../job_order/create_job_order_page.dart';
 import '../job_order/job_order_list_page.dart';
+import '../job_order/job_order_detail_loader.dart';
 import '../job_order/my_created_job_orders_page.dart';
+import '../job_order/my_created_loader.dart';
 import '../profile/profile_page.dart';
+import '../review/review_access.dart';
+import '../review/review_page.dart';
 import '../../core/navigation/app_routes.dart';
 import '../../core/session/app_session.dart';
 import '../../core/session/user_model.dart';
@@ -44,7 +48,30 @@ class HomePage extends StatelessWidget {
         context,
         MaterialPageRoute(
           builder: (pageContext) => MyCreatedJobOrdersPage(
+            userName: AppSession.instance.currentUser?.name ?? '',
+            loader: muatJoSayaAsli,
             onCreate: () => _openCreate(pageContext),
+            // Detail asli dari Laravel (sama seperti di daftar JO).
+            onOpenDetail: (id) => Navigator.push(
+              pageContext,
+              fadeRoute(JobOrderDetailLoader(id: id)),
+            ),
+            onProfile: () => _openProfile(pageContext),
+            onNavTap: (i) {
+              switch (i) {
+                case 0:
+                  Navigator.popUntil(pageContext, (r) => r.isFirst);
+                case 1:
+                  Navigator.push(
+                    pageContext,
+                    fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+                  );
+                case 2:
+                  _soon(pageContext, 'Notifikasi');
+                case 3:
+                  _openProfile(pageContext);
+              }
+            },
           ),
         ),
       );
@@ -118,7 +145,9 @@ class HomePage extends StatelessWidget {
       extendBody: true, // foto menerus sampai ke belakang navigasi
       bottomNavigationBar: AppBottomBar(
         current: AppTab.home,
-        onReview: () => _soon(context, 'Review'),
+        onReview: () => Navigator.of(context).push(
+          fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+        ),
         onNotif: () => _soon(context, 'Notifikasi'),
         onProfile: () => _openProfile(context),
       ),

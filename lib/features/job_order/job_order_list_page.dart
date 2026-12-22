@@ -11,6 +11,9 @@ import 'filter_sheets.dart';
 import 'job_order_detail_loader.dart';
 import 'job_order_service.dart';
 import 'progress_sheet.dart';
+import '../review/review_access.dart';
+import '../review/review_jo_section.dart';
+import '../review/review_page.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -381,6 +384,8 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
         const Divider(color: _line),
         _pair(_info('Dibuat oleh', j.pembuat), _info('Jadwal', j.tanggal)),
         _pair(_info('PJ Teknik', j.pj), _info('Teknisi', j.teknisi)),
+        // Pembuat JO: tombol Beri review / review miliknya sendiri.
+        if (done) ReviewJoSection(jo: j),
         const SizedBox(height: 6),
         Row(children: [
           Expanded(
@@ -462,7 +467,14 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
           child: Row(children: [
             item(Icons.home_outlined, 'Beranda',
                 () => Navigator.popUntil(context, (r) => r.isFirst)),
-            item(Icons.star_outline, 'Review', () => _soon('Review')),
+            item(
+                Icons.star_outline,
+                'Review',
+                () => Navigator.push(
+                  context,
+                  fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+                ),
+              ),
             item(Icons.notifications_outlined, 'Notif', () => _soon('Notifikasi')),
             item(Icons.person_outline, 'Profil', _openProfile),
           ]),
