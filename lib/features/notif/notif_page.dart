@@ -24,13 +24,13 @@ void bukaNotif(BuildContext context) =>
 class NotifBottomBar extends StatelessWidget {
   const NotifBottomBar({
     super.key,
-    required this.current,
+    this.current,
     this.onHome,
     this.onReview,
     this.onProfile,
   });
 
-  final AppTab current;
+  final AppTab? current;
   final VoidCallback? onHome, onReview, onProfile;
 
   @override

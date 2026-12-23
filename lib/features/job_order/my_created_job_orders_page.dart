@@ -118,6 +118,7 @@ class MyCreatedJobOrdersPage extends StatefulWidget {
   final void Function(int jobOrderId)? onOpenDetail;
   final VoidCallback? onCreate, onProfile;
   final ValueChanged<int>? onNavTap; // 0 Beranda, 1 Review, 2 Notif, 3 Profil
+  final Widget? bottomBar; // menu bawah bersama; kalau kosong pakai bawaan
   final ImageProvider? headerImage;
   final int? openDetailId; // setara session('openDetailModal')
 
@@ -129,6 +130,7 @@ class MyCreatedJobOrdersPage extends StatefulWidget {
     this.onCreate,
     this.onProfile,
     this.onNavTap,
+    this.bottomBar,
     this.headerImage,
     this.openDetailId,
   });
@@ -219,7 +221,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
     return Scaffold(
       backgroundColor: _cream,
       extendBody: true,
-      bottomNavigationBar: _bottomNav(),
+      bottomNavigationBar: widget.bottomBar ?? _bottomNav(),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(

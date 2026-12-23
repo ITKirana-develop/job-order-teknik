@@ -5,11 +5,13 @@ import '../../core/theme/app_colors.dart';
 enum AppTab { home, review, notif, profile }
 
 /// Navigasi bawah mengambang (pill navy, 4 tab).
-/// Mengikuti desain HTML: tab aktif = pill biru, label 12px bold.
+/// Gaya mengikuti halaman "Job Order yang Saya Buat": tinggi 60,
+/// ikon dan label putih, tab aktif ditandai pil biru, titik biru kecil di
+/// ikon Notif jika ada tugas.
 class AppBottomBar extends StatelessWidget {
   const AppBottomBar({
     super.key,
-    required this.current,
+    this.current,
     this.onHome,
     this.onReview,
     this.onNotif,
@@ -17,7 +19,9 @@ class AppBottomBar extends StatelessWidget {
     this.hasUnreadNotif = true,
   });
 
-  final AppTab current;
+  /// Tab yang sedang dibuka. Kosongkan di halaman yang bukan salah satu tab
+  /// (misalnya daftar JO), maka tidak ada tab yang ditandai.
+  final AppTab? current;
   final VoidCallback? onHome;
   final VoidCallback? onReview;
   final VoidCallback? onNotif;
@@ -28,7 +32,7 @@ class AppBottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <Widget>[
+    final items = <_Item>[
       _Item(
         icon: Icons.home_outlined,
         label: 'Beranda',
@@ -36,20 +40,20 @@ class AppBottomBar extends StatelessWidget {
         onTap: onHome,
       ),
       _Item(
-        icon: Icons.star_outline_rounded,
+        icon: Icons.star_border,
         label: 'Review',
         active: current == AppTab.review,
         onTap: onReview,
       ),
       _Item(
-        icon: Icons.notifications_none_rounded,
+        icon: Icons.notifications_none,
         label: 'Notif',
         active: current == AppTab.notif,
         showDot: hasUnreadNotif,
         onTap: onNotif,
       ),
       _Item(
-        icon: Icons.person_outline_rounded,
+        icon: Icons.person_outline,
         label: 'Profil',
         active: current == AppTab.profile,
         onTap: onProfile,
@@ -58,39 +62,13 @@ class AppBottomBar extends StatelessWidget {
 
     return SafeArea(
       top: false,
-      child: Padding(
-        // bottom-4 + left/right 16
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
-        child: Center(
-          heightFactor: 1,
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 358),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: AppColors.navy,
-                borderRadius: BorderRadius.circular(999),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0x61141413), // rgba(20,20,19,.38)
-                    blurRadius: 32,
-                    spreadRadius: -8,
-                    offset: Offset(0, 14),
-                  ),
-                ],
-              ),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < items.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 4),
-                      Expanded(child: items[i]),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        height: 60,
+        child: Material(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(30),
+          child: Row(children: [for (final item in items) Expanded(child: item)]),
         ),
       ),
     );
@@ -114,56 +92,52 @@ class _Item extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AppColors.ink : AppColors.surfaceContainer;
+    // Tab aktif: pil biru dengan ikon dan label gelap. Lainnya putih.
+    final color = active ? AppColors.ink : Colors.white;
 
-    return Material(
-      color: active ? AppColors.blue : Colors.transparent,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: active ? null : onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 44),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Icon(icon, size: 20, color: color),
-                    if (showDot)
-                      Positioned(
-                        right: -3,
-                        top: -3,
-                        child: Container(
-                          width: 12,
-                          height: 12,
-                          decoration: BoxDecoration(
-                            color: AppColors.blue,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: AppColors.navy, width: 2),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 5),
+      child: Material(
+        color: active ? AppColors.blue : Colors.transparent,
+        borderRadius: BorderRadius.circular(25),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Icon(icon, color: color, size: 20),
+                  if (showDot)
+                    Positioned(
+                      right: -3,
+                      top: -3,
+                      child: Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: active ? AppColors.navy : AppColors.blue,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: active ? AppColors.blue : AppColors.navy,
+                            width: 2,
                           ),
                         ),
                       ),
-                  ],
+                    ),
+                ],
+              ),
+              Text(
+                label,
+                style: TextStyle(
+                  color: color,
+                  fontSize: 11,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w600,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  label,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: color,
-                    fontSize: 12,
-                    height: 14 / 12,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.1,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

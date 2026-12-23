@@ -445,42 +445,12 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
         ]),
       );
 
-  Widget _bottomBar() {
-    Widget item(IconData icon, String label, VoidCallback onTap) => Expanded(
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Column(mainAxisSize: MainAxisSize.min, children: [
-                Icon(icon, color: Colors.white, size: 20),
-                Text(label, style: const TextStyle(color: Colors.white, fontSize: 11)),
-              ]),
-            ),
-          ),
-        );
-    return SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        child: Material(
-          color: _navy,
-          borderRadius: BorderRadius.circular(30),
-          clipBehavior: Clip.antiAlias,
-          child: Row(children: [
-            item(Icons.home_outlined, 'Beranda',
-                () => Navigator.popUntil(context, (r) => r.isFirst)),
-            item(
-                Icons.star_outline,
-                'Review',
-                () => Navigator.push(
-                  context,
-                  fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
-                ),
-              ),
-            item(Icons.notifications_outlined, 'Notif', () => bukaNotif(context)),
-            item(Icons.person_outline, 'Profil', _openProfile),
-          ]),
+  Widget _bottomBar() => NotifBottomBar(
+        onHome: () => Navigator.popUntil(context, (r) => r.isFirst),
+        onReview: () => Navigator.push(
+          context,
+          fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
         ),
-      ),
-    );
-  }
+        onProfile: _openProfile,
+      );
 }

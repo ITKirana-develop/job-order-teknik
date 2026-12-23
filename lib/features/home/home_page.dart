@@ -58,6 +58,14 @@ class HomePage extends StatelessWidget {
               fadeRoute(JobOrderDetailLoader(id: id)),
             ),
             onProfile: () => _openProfile(pageContext),
+            bottomBar: NotifBottomBar(
+              onHome: () => Navigator.popUntil(pageContext, (r) => r.isFirst),
+              onReview: () => Navigator.push(
+                pageContext,
+                fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+              ),
+              onProfile: () => _openProfile(pageContext),
+            ),
             onNavTap: (i) {
               switch (i) {
                 case 0:
