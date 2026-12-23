@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import 'core/theme/app_theme.dart';
 import 'features/splash/splash_page.dart';
+import 'shared/widgets/floating_menu.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +20,10 @@ class KweedJobOrderApp extends StatelessWidget {
       title: 'Job Order',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
+      navigatorKey: appNavigatorKey,
+      navigatorObservers: [floatingMenuObserver],
+      // Tombol melayang berada di atas semua halaman.
+      builder: (context, child) => FloatingMenu(child: child!),
       home: const SplashPage(),
     );
   }

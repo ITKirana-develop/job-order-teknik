@@ -176,27 +176,7 @@ class _LoginPageState extends State<LoginPage> {
                     (v == null || v.isEmpty) ? 'Password wajib diisi' : null,
               ),
               const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerRight,
-                child: TextButton(
-                  onPressed: () =>
-                      _showInfo('Untuk reset password, hubungi Tim IT.'),
-                  style: TextButton.styleFrom(
-                    foregroundColor: AppColors.navy,
-                    minimumSize: const Size(48, 44),
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  ),
-                  child: const Text(
-                    'Lupa password?',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                      height: 20 / 15,
-                    ),
-                  ),
-                ),
-              ),
+             
               const SizedBox(height: 16),
               PrimaryButton(
                 label: 'Masuk',
@@ -376,7 +356,7 @@ class _HeaderPhoto extends StatelessWidget {
       children: [
         Image.asset('assets/images/login_bg.jpg', fit: BoxFit.cover),
         const ColoredBox(color: Color.fromARGB(136, 34, 100, 187)), // ink 60%
-      ],
+      ], 
     );
   }
 }
