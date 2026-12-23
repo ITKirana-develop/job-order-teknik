@@ -14,12 +14,28 @@ import '../job_order/job_order_service.dart';
 import '../notif/notif_page.dart';
 import '../review/review_access.dart';
 import '../review/review_page.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 // Token dari desain HTML yang belum ada di AppColors (soft-amber).
 // Boleh dipindah ke app_colors.dart.
 
-class ProfilePage extends StatelessWidget {
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final _statistik = GlobalKey<_StatistikState>();
+  final _dataAkun = GlobalKey<_DataAkunState>();
+
+  Future<void> _segarkan() async {
+    await Future.wait([
+      _statistik.currentState?._muat() ?? Future<void>.value(),
+      _dataAkun.currentState?._muat() ?? Future<void>.value(),
+    ]);
+  }
 
   static const double _avatar = 96;
 
@@ -78,7 +94,7 @@ class ProfilePage extends StatelessWidget {
           current: AppTab.profile,
           onHome: () => Navigator.of(context).maybePop(),
           onReview: () => Navigator.of(context).push(
-            fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+            tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
           ),
         ),
         body: Container(
@@ -92,97 +108,100 @@ class ProfilePage extends StatelessWidget {
               repeat: ImageRepeat.repeat,
             ),
           ),
-          child: SingleChildScrollView(
-          child: Column(
-            children: [
-              // ── Kartu atas: foto + avatar + statistik ──────────────
-              DecoratedBox(
-                decoration: const BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Color(0x14141413), // rgba(20,20,19,.08)
-                      blurRadius: 24,
-                      spreadRadius: -8,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    _Header(
-                      top: top,
-                      name: name,
-                      role: role,
-                      onBack: () => Navigator.of(context).maybePop(),
-                      onBell: () => bukaNotif(context),
-                    ),
-                    // Avatar menimpa header 48px (-mt-12).
-                    Align(
-                      alignment: Alignment.bottomCenter,
-                      heightFactor: 0.5,
-                      child: _Avatar(initials: user?.initials ?? '', size: _avatar),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                      child: IntrinsicHeight(
-                        child: const _Statistik(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-
-              // ── Daftar informasi akun ──────────────────────────────
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(28),
-                    boxShadow: const [
+          child: PullRefresh(
+            onRefresh: _segarkan,
+            child: SingleChildScrollView(
+            child: Column(
+              children: [
+                // ── Kartu atas: foto + avatar + statistik ──────────────
+                DecoratedBox(
+                  decoration: const BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+                    boxShadow: [
                       BoxShadow(
-                        color: Color(0x0F141413), // rgba(20,20,19,.06)
-                        blurRadius: 18,
-                        spreadRadius: -6,
-                        offset: Offset(0, 6),
+                        color: Color(0x14141413), // rgba(20,20,19,.08)
+                        blurRadius: 24,
+                        spreadRadius: -8,
+                        offset: Offset(0, 8),
                       ),
                     ],
                   ),
-                  child: Material(
-                    color: AppColors.white,
-                    clipBehavior: Clip.antiAlias,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(28),
-                      side: const BorderSide(color: AppColors.outline),
-                    ),
-                    child: Column(
-                      children: [
-                        _InfoRow(
-                          icon: Icons.person_outline_rounded,
-                          bg: AppColors.softBlue,
-                          fg: AppColors.softBlueInk,
-                          label: 'Full Name',
-                          value: name,
+                  child: Column(
+                    children: [
+                      _Header(
+                        top: top,
+                        name: name,
+                        role: role,
+                        onBack: () => Navigator.of(context).maybePop(),
+                        onBell: () => bukaNotif(context),
+                      ),
+                      // Avatar menimpa header 48px (-mt-12).
+                      Align(
+                        alignment: Alignment.bottomCenter,
+                        heightFactor: 0.5,
+                        child: _Avatar(initials: user?.initials ?? '', size: _avatar),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                        child: IntrinsicHeight(
+                          child: _Statistik(key: _statistik),
                         ),
-                        _DataAkun(username: username),
-                        const _Line(),
-                        _InfoRow(
-                          icon: Icons.logout_rounded,
-                          bg: AppColors.softRed,
-                          fg: AppColors.softRedInk,
-                          value: 'Keluar',
-                          danger: true,
-                          onTap: () => _logout(context),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // ── Daftar informasi akun ──────────────────────────────
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x0F141413), // rgba(20,20,19,.06)
+                          blurRadius: 18,
+                          spreadRadius: -6,
+                          offset: Offset(0, 6),
                         ),
                       ],
                     ),
+                    child: Material(
+                      color: AppColors.white,
+                      clipBehavior: Clip.antiAlias,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(28),
+                        side: const BorderSide(color: AppColors.outline),
+                      ),
+                      child: Column(
+                        children: [
+                          _InfoRow(
+                            icon: Icons.person_outline_rounded,
+                            bg: AppColors.softBlue,
+                            fg: AppColors.softBlueInk,
+                            label: 'Full Name',
+                            value: name,
+                          ),
+                          _DataAkun(key: _dataAkun, username: username),
+                          const _Line(),
+                          _InfoRow(
+                            icon: Icons.logout_rounded,
+                            bg: AppColors.softRed,
+                            fg: AppColors.softRedInk,
+                            value: 'Keluar',
+                            danger: true,
+                            onTap: () => _logout(context),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
+          ),
         ),
       ),
     );
@@ -380,7 +399,7 @@ class _Avatar extends StatelessWidget {
 
 /// Jumlah Job Order diambil dari daftar di web (sesuai hak akses role).
 class _Statistik extends StatefulWidget {
-  const _Statistik();
+  const _Statistik({super.key});
 
   @override
   State<_Statistik> createState() => _StatistikState();
@@ -424,7 +443,7 @@ class _StatistikState extends State<_Statistik> {
 /// Data dari User Management. Laravel hanya mengizinkan superadmin, admin,
 /// dan admin-technic; role lain mendapat 403 sehingga tampil '-'.
 class _DataAkun extends StatefulWidget {
-  const _DataAkun({required this.username});
+  const _DataAkun({super.key, required this.username});
   final String username;
 
   @override

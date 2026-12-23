@@ -12,6 +12,8 @@ import '../../core/navigation/app_routes.dart';
 import '../../core/session/app_session.dart';
 import '../../core/session/user_model.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
+import '../../shared/widgets/pull_refresh.dart';
+import '../../core/auth/auth_service.dart';
 
 class _C {
   static const signalBlue = Color(0xFF0A93D1);
@@ -23,8 +25,24 @@ class _C {
   static const sky = Color(0xFF8CC8EC);
 }
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
+
+  @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  Future<void> _segarkan() async {
+    try {
+      await AuthService.instance.muatUlangUser();
+      if (mounted) setState(() {});
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal memuat ulang. Coba lagi.')));
+    }
+  }
 
   void _soon(BuildContext context, String feature) =>
       ScaffoldMessenger.of(context)
@@ -32,7 +50,7 @@ class HomePage extends StatelessWidget {
         ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
 
   void _openProfile(BuildContext context) =>
-      Navigator.of(context).push(fadeRoute(const ProfilePage()));
+      Navigator.of(context).push(tabRoute(const ProfilePage()));
 
   static const _createPath = '/user/job-orders/create';
   static const _listPath = '/user/job-orders';
@@ -40,14 +58,14 @@ class HomePage extends StatelessWidget {
 
   void _openCreate(BuildContext context) => Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const CreateJobOrderPage()),
+        fadeRoute(const CreateJobOrderPage()),
       );
 
   void _openMenu(BuildContext context, HomeMenu menu) {
     if (menu.path.endsWith(_minePath)) {
       Navigator.push(
         context,
-        MaterialPageRoute(
+        fadeRoute(Builder(
           builder: (pageContext) => MyCreatedJobOrdersPage(
             userName: AppSession.instance.currentUser?.name ?? '',
             loader: muatJoSayaAsli,
@@ -62,7 +80,7 @@ class HomePage extends StatelessWidget {
               onHome: () => Navigator.popUntil(pageContext, (r) => r.isFirst),
               onReview: () => Navigator.push(
                 pageContext,
-                fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+                tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
               ),
               onProfile: () => _openProfile(pageContext),
             ),
@@ -73,7 +91,7 @@ class HomePage extends StatelessWidget {
                 case 1:
                   Navigator.push(
                     pageContext,
-                    fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+                    tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
                   );
                 case 2:
                   bukaNotif(pageContext);
@@ -82,12 +100,12 @@ class HomePage extends StatelessWidget {
               }
             },
           ),
-        ),
+        )),
       );
     } else if (menu.path.endsWith(_listPath)) {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const JobOrderListPage()),
+        fadeRoute(const JobOrderListPage()),
       );
     } else {
       _soon(context, menu.title);
@@ -155,70 +173,73 @@ class HomePage extends StatelessWidget {
       bottomNavigationBar: NotifBottomBar(
         current: AppTab.home,
         onReview: () => Navigator.of(context).push(
-          fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+          tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
         ),
         onProfile: () => _openProfile(context),
       ),
-      body: CustomScrollView(
-        slivers: [
-          SliverToBoxAdapter(
-            child: SizedBox(
-              height: headerH + cardH - overlap,
-              child: Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  _Header(height: headerH, userName: userName, roleName: roleName, initials: user?.initials ?? '', onProfile: () => _openProfile(context)),
-                  // Satu menu saja: bentuknya sama dengan kartu Permintaan.
-                  if (menus.length == 1)
-                    Positioned(
-                      top: headerH - overlap,
-                      left: 0,
-                      right: 0,
-                      child: _RequestCard(
-                        title: menus.first.title,
-                        subtitle: menus.first.desc,
-                        icon: _icon(menus.first),
-                        color: Colors.white,
-                        onTap: () => _openMenu(context, menus.first),
+      body: PullRefresh(
+        onRefresh: _segarkan,
+        child: CustomScrollView(
+          slivers: [
+            SliverToBoxAdapter(
+              child: SizedBox(
+                height: headerH + cardH - overlap,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    _Header(height: headerH, userName: userName, roleName: roleName, initials: user?.initials ?? '', onProfile: () => _openProfile(context)),
+                    // Satu menu saja: bentuknya sama dengan kartu Permintaan.
+                    if (menus.length == 1)
+                      Positioned(
+                        top: headerH - overlap,
+                        left: 0,
+                        right: 0,
+                        child: _RequestCard(
+                          title: menus.first.title,
+                          subtitle: menus.first.desc,
+                          icon: _icon(menus.first),
+                          color: Colors.white,
+                          onTap: () => _openMenu(context, menus.first),
+                        ),
                       ),
-                    ),
-                  if (menus.length > 1)
-                    Positioned(
-                      top: headerH - overlap,
-                      left: 20,
-                      right: 20,
-                      child: SizedBox(
-                        height: cardH,
-                        child: _menuRow(context, menus, 0),
+                    if (menus.length > 1)
+                      Positioned(
+                        top: headerH - overlap,
+                        left: 20,
+                        right: 20,
+                        child: SizedBox(
+                          height: cardH,
+                          child: _menuRow(context, menus, 0),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-          // Baris kartu tambahan, jika menunya lebih dari dua.
-          for (var i = 2; i < menus.length; i += 2)
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                child: SizedBox(height: cardH, child: _menuRow(context, menus, i)),
+            // Baris kartu tambahan, jika menunya lebih dari dua.
+            for (var i = 2; i < menus.length; i += 2)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+                  child: SizedBox(height: cardH, child: _menuRow(context, menus, i)),
+                ),
               ),
-            ),
-          if (canCreate) ...[
-            const SliverToBoxAdapter(child: SizedBox(height: 20)),
-            SliverToBoxAdapter(
-              child: _RequestCard(onTap: () => _openCreate(context)),
+            if (canCreate) ...[
+              const SliverToBoxAdapter(child: SizedBox(height: 20)),
+              SliverToBoxAdapter(
+                child: _RequestCard(onTap: () => _openCreate(context)),
+              ),
+            ],
+            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 260),
+                child: _PlantPhoto(lastLogin: lastLogin),
+              ),
             ),
           ],
-          const SliverToBoxAdapter(child: SizedBox(height: 24)),
-          SliverFillRemaining(
-            hasScrollBody: false,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(minHeight: 260),
-              child: _PlantPhoto(lastLogin: lastLogin),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

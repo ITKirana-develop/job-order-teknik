@@ -9,6 +9,7 @@ import '../review/review_access.dart';
 import '../review/review_data.dart';
 import '../review/review_page.dart';
 import 'notif_store.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -18,7 +19,7 @@ const _abu = Color(0xFF5B6272);
 const _amber = Color(0xFFF5A623);
 
 void bukaNotif(BuildContext context) =>
-    Navigator.push(context, fadeRoute(const NotifPage()));
+    Navigator.push(context, tabRoute(const NotifPage()));
 
 /// Menu bawah yang titik Notif-nya mengikuti jumlah tugas yang menunggu.
 class NotifBottomBar extends StatelessWidget {
@@ -77,9 +78,9 @@ class _NotifPageState extends State<NotifPage> {
         onHome: () => Navigator.popUntil(context, (r) => r.isFirst),
         onReview: () => Navigator.push(
           context,
-          fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+          tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
         ),
-        onProfile: () => Navigator.push(context, fadeRoute(const ProfilePage())),
+        onProfile: () => Navigator.push(context, tabRoute(const ProfilePage())),
       ),
       body: Column(children: [
         _header(),
@@ -94,7 +95,7 @@ class _NotifPageState extends State<NotifPage> {
             ),
             child: ListenableBuilder(
               listenable: _store,
-              builder: (context, _) => RefreshIndicator(
+              builder: (context, _) => PullRefresh(
                 onRefresh: _store.muat,
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -114,18 +115,11 @@ class _NotifPageState extends State<NotifPage> {
         padding: EdgeInsets.fromLTRB(
             16, MediaQuery.paddingOf(context).top + 12, 16, 14),
         child: Row(children: [
-          Material(
-            color: Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => Navigator.maybePop(context),
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(Icons.arrow_back, color: _ink),
-              ),
-            ),
+          IconButton.filled(
+            style: IconButton.styleFrom(
+                backgroundColor: Colors.white, foregroundColor: _ink),
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => Navigator.maybePop(context),
           ),
           const SizedBox(width: 12),
           const Text('Notifikasi',

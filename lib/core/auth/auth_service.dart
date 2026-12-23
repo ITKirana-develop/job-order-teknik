@@ -57,6 +57,12 @@ class AuthService {
     }
   }
 
+  /// Membaca ulang menu dan data user untuk tarik-muat-ulang di Beranda.
+  Future<void> muatUlangUser() async {
+    final user = AppSession.instance.currentUser;
+    if (user != null) await _muatUser(user.username);
+  }
+
   Future<void> logout() async {
     try {
       await _logoutServer();

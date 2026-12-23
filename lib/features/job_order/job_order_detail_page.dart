@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/network/api_client.dart';
 import '../../core/theme/app_colors.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 // ===================== MODEL & DATA =====================
 // Model detail Job Order. Bentuk JSON mengikuti respons web:
@@ -187,6 +188,7 @@ class JobOrderDetailPage extends StatelessWidget {
     this.onTetapkanPj,
     this.onTetapkanTeknisi,
     this.onProgres,
+    this.onRefresh,
     this.bisaTetapkanPj = false,
     this.bisaTetapkanTeknisi = false,
     this.bisaProgres = false,
@@ -194,6 +196,9 @@ class JobOrderDetailPage extends StatelessWidget {
       : detail = detail ?? sampleDetail;
 
   final JobOrderDetail detail;
+
+  /// Dipanggil saat halaman ditarik ke bawah.
+  final Future<void> Function()? onRefresh;
 
   /// Diisi hanya jika user berhak; kalau null, tombolnya tidak tampil.
   final VoidCallback? onApprove, onReject;
@@ -237,64 +242,67 @@ class JobOrderDetailPage extends StatelessWidget {
                 repeat: ImageRepeat.repeat,
               ),
             ),
-            child: ListView(
-              padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.paddingOf(context).bottom),
-              children: [
-                _hero(d),
-                const SizedBox(height: 12),
-                _statusRow(d),
-                _card('Lokasi & klasifikasi', [
-                  _grid([
-                    _field('Lokasi', d.location),
-                    _field('Klasifikasi', null, child: _classChip(d.classification)),
-                    _field('Divisi', d.division ?? 'Belum ditentukan'),
-                    _field('Sub-area', d.subArea),
-                  ]),
-                ]),
-                _card('Jadwal', [
-                  _grid([
-                    _field('Tanggal Mulai', formatTanggal(d.startDate) ?? 'Belum ditentukan'),
-                    _field('Selesai', formatTanggal(d.endDate) ?? 'Belum ditentukan'),
-                    _field('Dibuat', formatTanggal(d.createdAt)),
-                  ]),
-                ]),
-                _card('Penugasan', [
-                  _field('Dibuat oleh', d.creatorName, sub: d.creatorRole),
+            child: PullRefresh(
+              onRefresh: onRefresh ?? () async {},
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(20, 16, 20, 24 + MediaQuery.paddingOf(context).bottom),
+                children: [
+                  _hero(d),
                   const SizedBox(height: 12),
-                  _label('PJ Teknik'),
-                  const SizedBox(height: 4),
-                  if (d.hasPj)
-                    for (final p in d.pjs)
-                      _person(p.name, p.isPrimary,
-                          [p.role, if (p.assignedAt != null) 'Ditugaskan ${_waktu(p.assignedAt!)}'])
-                  else
-                    _empty('Belum ada PJ'),
-                  const SizedBox(height: 12),
-                  _label('Teknisi'),
-                  const SizedBox(height: 4),
-                  if (d.hasTechnician)
-                    for (final n in d.technicianNames!.split(',')) _person(n.trim(), false, const [])
-                  else
-                    _empty('Belum ada teknisi'),
-                ]),
-                if (d.initialPhotoUrl != null)
-                  _photoCard(context, 'Foto awal (Before)', d.initialPhotoUrl!),
-                if (d.completedPhotoUrl != null)
-                  _photoCard(context, 'Foto selesai (After)', d.completedPhotoUrl!,
-                      note: d.completedAt == null ? null : 'Selesai ${formatTanggal(d.completedAt)}'),
-                if (d.approvals.isNotEmpty) _approvalCard(d),
-                if (action != null) _actionButton(context, action.label, action.icon, action.fitur,
-                    onTap: switch (action.fitur) {
-                      'Tetapkan PJ' => onTetapkanPj,
-                      'Tetapkan Teknisi' => onTetapkanTeknisi,
-                      _ => onProgres,
-                    }),
-                if (onApprove != null)
-                  _actionButton(context, 'Setujui', Icons.check_rounded, '', onTap: onApprove),
-                if (onReject != null)
-                  _actionButton(context, 'Tolak', Icons.close_rounded, '',
-                      onTap: onReject, color: AppColors.error),
-              ],
+                  _statusRow(d),
+                  _card('Lokasi & klasifikasi', [
+                    _grid([
+                      _field('Lokasi', d.location),
+                      _field('Klasifikasi', null, child: _classChip(d.classification)),
+                      _field('Divisi', d.division ?? 'Belum ditentukan'),
+                      _field('Sub-area', d.subArea),
+                    ]),
+                  ]),
+                  _card('Jadwal', [
+                    _grid([
+                      _field('Tanggal Mulai', formatTanggal(d.startDate) ?? 'Belum ditentukan'),
+                      _field('Selesai', formatTanggal(d.endDate) ?? 'Belum ditentukan'),
+                      _field('Dibuat', formatTanggal(d.createdAt)),
+                    ]),
+                  ]),
+                  _card('Penugasan', [
+                    _field('Dibuat oleh', d.creatorName, sub: d.creatorRole),
+                    const SizedBox(height: 12),
+                    _label('PJ Teknik'),
+                    const SizedBox(height: 4),
+                    if (d.hasPj)
+                      for (final p in d.pjs)
+                        _person(p.name, p.isPrimary,
+                            [p.role, if (p.assignedAt != null) 'Ditugaskan ${_waktu(p.assignedAt!)}'])
+                    else
+                      _empty('Belum ada PJ'),
+                    const SizedBox(height: 12),
+                    _label('Teknisi'),
+                    const SizedBox(height: 4),
+                    if (d.hasTechnician)
+                      for (final n in d.technicianNames!.split(',')) _person(n.trim(), false, const [])
+                    else
+                      _empty('Belum ada teknisi'),
+                  ]),
+                  if (d.initialPhotoUrl != null)
+                    _photoCard(context, 'Foto awal (Before)', d.initialPhotoUrl!),
+                  if (d.completedPhotoUrl != null)
+                    _photoCard(context, 'Foto selesai (After)', d.completedPhotoUrl!,
+                        note: d.completedAt == null ? null : 'Selesai ${formatTanggal(d.completedAt)}'),
+                  if (d.approvals.isNotEmpty) _approvalCard(d),
+                  if (action != null) _actionButton(context, action.label, action.icon, action.fitur,
+                      onTap: switch (action.fitur) {
+                        'Tetapkan PJ' => onTetapkanPj,
+                        'Tetapkan Teknisi' => onTetapkanTeknisi,
+                        _ => onProgres,
+                      }),
+                  if (onApprove != null)
+                    _actionButton(context, 'Setujui', Icons.check_rounded, '', onTap: onApprove),
+                  if (onReject != null)
+                    _actionButton(context, 'Tolak', Icons.close_rounded, '',
+                        onTap: onReject, color: AppColors.error),
+                ],
+              ),
             ),
           ),
         ),

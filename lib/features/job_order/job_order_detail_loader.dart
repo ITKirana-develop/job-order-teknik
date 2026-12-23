@@ -1,4 +1,5 @@
 // Lokasi: lib/features/job_order/job_order_detail_loader.dart
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/app_colors.dart';
@@ -49,6 +50,21 @@ class _JobOrderDetailLoaderState extends State<JobOrderDetailLoader> {
   void _muatUlang() => setState(() {
         _data = _ambil();
       });
+
+  /// Tarik untuk muat ulang: halaman lama tetap tampil selama mengambil data.
+  Future<void> _segarkan() async {
+    try {
+      final baru = await _ambil();
+      if (!mounted) return;
+      setState(() {
+        _data = SynchronousFuture(baru);
+      });
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Gagal memuat ulang. $e')));
+    }
+  }
 
   Future<void> _tetapkan(JobOrderDetail d, {required bool teknisi}) async {
     final tersimpan = await bukaSheetTetapkan(context,
@@ -101,6 +117,7 @@ class _JobOrderDetailLoaderState extends State<JobOrderDetailLoader> {
         if (selesai && !snapshot.hasError && data != null) {
           return JobOrderDetailPage(
             detail: data.detail,
+            onRefresh: _segarkan,
             bisaTetapkanPj: data.pj,
             bisaTetapkanTeknisi: data.teknisi,
             bisaProgres: data.progres,

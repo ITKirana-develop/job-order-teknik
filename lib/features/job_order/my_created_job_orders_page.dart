@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'filter_sheets.dart';
 import 'my_job_order_detail_sheet.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 const _navy = Color(0xFF193A65);
 const _primary = Color(0xFF0A93D1);
@@ -160,10 +161,11 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  /// [diam] = true saat tarik-untuk-muat-ulang: daftar lama tetap tampil.
+  Future<void> _load({bool diam = false}) async {
     final ticket = ++_request; // abaikan respons lama
     setState(() {
-      _loading = true;
+      if (!diam) _loading = true;
       _failed = false;
     });
     try {
@@ -222,8 +224,8 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
       backgroundColor: _cream,
       extendBody: true,
       bottomNavigationBar: widget.bottomBar ?? _bottomNav(),
-      body: RefreshIndicator(
-        onRefresh: _load,
+      body: PullRefresh(
+        onRefresh: () => _load(diam: true),
         child: ListView(
           padding: const EdgeInsets.only(bottom: 110),
           children: [

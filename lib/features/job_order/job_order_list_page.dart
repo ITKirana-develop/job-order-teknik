@@ -15,6 +15,7 @@ import '../notif/notif_page.dart';
 import '../review/review_access.dart';
 import '../review/review_jo_section.dart';
 import '../review/review_page.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -77,10 +78,11 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
     return v.isEmpty ? 10 : int.parse(v);
   }
 
-  Future<void> _load() async {
+  /// [diam] = true saat tarik-untuk-muat-ulang: daftar lama tetap tampil.
+  Future<void> _load({bool diam = false}) async {
     final request = ++_request;
     setState(() {
-      _loading = true;
+      if (!diam) _loading = true;
       _error = null;
     });
     try {
@@ -136,7 +138,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
     ..showSnackBar(SnackBar(content: Text('$feature belum tersedia')));
 
   void _openProfile() =>
-      Navigator.push(context, fadeRoute(const ProfilePage()));
+      Navigator.push(context, tabRoute(const ProfilePage()));
 
   @override
   Widget build(BuildContext context) {
@@ -147,63 +149,66 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
     return Scaffold(
       backgroundColor: _bg,
       bottomNavigationBar: _bottomBar(),
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          _header(_total),
-          if (_loading)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(40),
-              child: Column(children: [
-                Text(_error!, textAlign: TextAlign.center),
-                const SizedBox(height: 12),
-                OutlinedButton(onPressed: _load, child: const Text('Coba lagi')),
-              ]),
-            )
-          else if (items.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(40),
-              child: Text('Tidak ada pesanan yang cocok. Coba reset filter.',
-                  textAlign: TextAlign.center),
-            ),
-          if (!_loading)
-            for (final job in items) _jobCard(job),
-          if (!_loading && items.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 8,
-                children: [
-                  Text('${start + 1}–${start + items.length} dari $_total'),
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    IconButton.outlined(
-                      icon: const Icon(Icons.chevron_left),
-                      onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                      child: CircleAvatar(
-                        backgroundColor: _navy,
-                        foregroundColor: Colors.white,
-                        child: Text('$_page'),
-                      ),
-                    ),
-                    IconButton.outlined(
-                      icon: const Icon(Icons.chevron_right),
-                      onPressed: _page < pages ? () => _goTo(_page + 1) : null,
-                    ),
-                  ]),
-                ],
+      body: PullRefresh(
+        onRefresh: () => _load(diam: true),
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _header(_total),
+            if (_loading)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(40),
+                child: Column(children: [
+                  Text(_error!, textAlign: TextAlign.center),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: _load, child: const Text('Coba lagi')),
+                ]),
+              )
+            else if (items.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(40),
+                child: Text('Tidak ada pesanan yang cocok. Coba reset filter.',
+                    textAlign: TextAlign.center),
               ),
-            ),
-        ],
+            if (!_loading)
+              for (final job in items) _jobCard(job),
+            if (!_loading && items.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8,
+                  children: [
+                    Text('${start + 1}–${start + items.length} dari $_total'),
+                    Row(mainAxisSize: MainAxisSize.min, children: [
+                      IconButton.outlined(
+                        icon: const Icon(Icons.chevron_left),
+                        onPressed: _page > 1 ? () => _goTo(_page - 1) : null,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 6),
+                        child: CircleAvatar(
+                          backgroundColor: _navy,
+                          foregroundColor: Colors.white,
+                          child: Text('$_page'),
+                        ),
+                      ),
+                      IconButton.outlined(
+                        icon: const Icon(Icons.chevron_right),
+                        onPressed: _page < pages ? () => _goTo(_page + 1) : null,
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -449,7 +454,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
         onHome: () => Navigator.popUntil(context, (r) => r.isFirst),
         onReview: () => Navigator.push(
           context,
-          fadeRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
+          tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
         ),
         onProfile: _openProfile,
       );

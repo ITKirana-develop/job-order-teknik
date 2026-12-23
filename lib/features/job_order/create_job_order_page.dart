@@ -29,6 +29,7 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
   int _priority = 2;
   bool _maintenance = false;
   bool _sending = false;
+  bool _memuat = true; // pilihan form sedang diambil
   Uint8List? _photo;
   String? _photoName;
 
@@ -71,6 +72,8 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
     } catch (e) {
       if (!mounted) return;
       _popup('Gagal memuat pilihan', '$e', isError: true);
+    } finally {
+      if (mounted) setState(() => _memuat = false);
     }
   }
 
@@ -203,102 +206,114 @@ class _CreateJobOrderPageState extends State<CreateJobOrderPage> {
               style: TextStyle(color: _ink, fontSize: 18, fontWeight: FontWeight.w700)),
         ),
       ),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-          children: [
-            _section(1, 'Detail pekerjaan', [
-              _field('Judul pekerjaan', _title, 'Contoh: Perbaikan AC Lantai 3'),
-              _field('Deskripsi', _desc, 'Jelaskan detail pekerjaan atau kendala...', lines: 3),
-            ]),
-            _section(2, 'Lokasi & kategori', [
-              _picker('Lokasi utama', 'Pilih lokasi utama', 'Pilih area lokasi pekerjaan',
-                  _location, _locations,
-                  (v) => setState(() {
-                        _location = v;
-                        _subArea = null;
-                      })),
-              if (_location == 'Produksi')
-                _picker('Line produksi', 'Pilih line produksi', 'Pilih line tempat pekerjaan',
-                    _subArea, _subAreas, (v) => setState(() => _subArea = v)),
-              _picker('Klasifikasi', 'Pilih klasifikasi', 'Pilih kategori teknis pekerjaan',
-                  _classification, _classifications,
-                  (v) => setState(() => _classification = v),
-                  searchHint: 'Cari klasifikasi...'),
-              _picker('Divisi (opsional)', 'Pilih divisi (opsional)',
-                  'Pilih divisi terkait jika ada', _division, _divisions,
-                  (v) => setState(() => _division = v),
-                  searchHint: 'Cari divisi atau kode...',
-                  codes: _divisionCodes,
-                  clearable: true),
-            ]),
-            _section(3, 'Prioritas', [
-              Wrap(spacing: 8, runSpacing: 8, children: [
-                for (final (i, label) in ['Rendah', 'Sedang', 'Tinggi', 'Mendesak'].indexed)
-                  ChoiceChip(
-                    label: Text(label),
-                    selected: _priority == i + 1,
-                    showCheckmark: false,
-                    shape: const StadiumBorder(),
-                    side: const BorderSide(color: _line),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                    backgroundColor: Colors.white,
-                    selectedColor: _blue,
-                    labelStyle: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: _priority == i + 1 ? Colors.white : _ink),
-                    onSelected: (_) => setState(() => _priority = i + 1),
-                  ),
-              ]),
-              const Divider(height: 24, color: _line),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Laporan kerusakan / perawatan mesin?',
-                    style: TextStyle(fontSize: 13)),
-                value: _maintenance,
-                activeTrackColor: _blue,
-                onChanged: (v) => setState(() {
-                  _maintenance = v;
-                  if (!v) _category = null;
-                }),
-              ),
-              if (_maintenance)
-                _picker('Kategori', 'Pilih kategori', 'Usulan awal, dikonfirmasi Teknik',
-                    _category, _categories, (v) => setState(() => _category = v)),
-            ]),
-            _section(4, 'Foto awal (Before)', [_photoBox()], trailing: 'Opsional'),
-            const SizedBox(height: 8),
-            Row(children: [
-              OutlinedButton.icon(
-                onPressed: _sending ? null : _confirmReset,
-                icon: const Icon(Icons.refresh),
-                label: const Text('Reset'),
-                style: _touchStyle().copyWith(
-                  minimumSize: const WidgetStatePropertyAll(Size(100, 58)),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: _sending ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _navy,
-                    overlayColor: _blue,
-                    minimumSize: const Size.fromHeight(60),
-                    padding: const EdgeInsets.fromLTRB(24, 0, 10, 0),
-                  ),
-                  child: Row(children: [
-                    Expanded(child: Text(_sending ? 'Mengirim...' : 'Kirim Request')),
-                    const CircleAvatar(
-                      backgroundColor: Colors.white,
-                      child: Icon(Icons.arrow_forward, color: _navy),
-                    ),
+      body: Stack(
+        children: [
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                _section(1, 'Detail pekerjaan', [
+                  _field('Judul pekerjaan', _title, 'Contoh: Perbaikan AC Lantai 3'),
+                  _field('Deskripsi', _desc, 'Jelaskan detail pekerjaan atau kendala...', lines: 3),
+                ]),
+                _section(2, 'Lokasi & kategori', [
+                  _picker('Lokasi utama', 'Pilih lokasi utama', 'Pilih area lokasi pekerjaan',
+                      _location, _locations,
+                      (v) => setState(() {
+                            _location = v;
+                            _subArea = null;
+                          })),
+                  if (_location == 'Produksi')
+                    _picker('Line produksi', 'Pilih line produksi', 'Pilih line tempat pekerjaan',
+                        _subArea, _subAreas, (v) => setState(() => _subArea = v)),
+                  _picker('Klasifikasi', 'Pilih klasifikasi', 'Pilih kategori teknis pekerjaan',
+                      _classification, _classifications,
+                      (v) => setState(() => _classification = v),
+                      searchHint: 'Cari klasifikasi...'),
+                  _picker('Divisi (opsional)', 'Pilih divisi (opsional)',
+                      'Pilih divisi terkait jika ada', _division, _divisions,
+                      (v) => setState(() => _division = v),
+                      searchHint: 'Cari divisi atau kode...',
+                      codes: _divisionCodes,
+                      clearable: true),
+                ]),
+                _section(3, 'Prioritas', [
+                  Wrap(spacing: 8, runSpacing: 8, children: [
+                    for (final (i, label) in ['Rendah', 'Sedang', 'Tinggi', 'Mendesak'].indexed)
+                      ChoiceChip(
+                        label: Text(label),
+                        selected: _priority == i + 1,
+                        showCheckmark: false,
+                        shape: const StadiumBorder(),
+                        side: const BorderSide(color: _line),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        backgroundColor: Colors.white,
+                        selectedColor: _blue,
+                        labelStyle: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: _priority == i + 1 ? Colors.white : _ink),
+                        onSelected: (_) => setState(() => _priority = i + 1),
+                      ),
                   ]),
-                ),
+                  const Divider(height: 24, color: _line),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Laporan kerusakan / perawatan mesin?',
+                        style: TextStyle(fontSize: 13)),
+                    value: _maintenance,
+                    activeTrackColor: _blue,
+                    onChanged: (v) => setState(() {
+                      _maintenance = v;
+                      if (!v) _category = null;
+                    }),
+                  ),
+                  if (_maintenance)
+                    _picker('Kategori', 'Pilih kategori', 'Usulan awal, dikonfirmasi Teknik',
+                        _category, _categories, (v) => setState(() => _category = v)),
+                ]),
+                _section(4, 'Foto awal (Before)', [_photoBox()], trailing: 'Opsional'),
+                const SizedBox(height: 8),
+                Row(children: [
+                  OutlinedButton.icon(
+                    onPressed: _sending ? null : _confirmReset,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Reset'),
+                    style: _touchStyle().copyWith(
+                      minimumSize: const WidgetStatePropertyAll(Size(100, 58)),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _sending ? null : _submit,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _navy,
+                        overlayColor: _blue,
+                        minimumSize: const Size.fromHeight(60),
+                        padding: const EdgeInsets.fromLTRB(24, 0, 10, 0),
+                      ),
+                      child: Row(children: [
+                        Expanded(child: Text(_sending ? 'Mengirim...' : 'Kirim Request')),
+                        const CircleAvatar(
+                          backgroundColor: Colors.white,
+                          child: Icon(Icons.arrow_forward, color: _navy),
+                        ),
+                      ]),
+                    ),
+                  ),
+                ]),
+              ],
+            ),
+          ),
+          // Putaran loading; layar tidak bisa diketuk selama menunggu.
+          if (_memuat || _sending)
+            const Positioned.fill(
+              child: ColoredBox(
+                color: Color(0x33000000),
+                child: Center(child: CircularProgressIndicator(color: _blue)),
               ),
-            ]),
-          ],
-        ),
+            ),
+        ],
       ),
     );
   }

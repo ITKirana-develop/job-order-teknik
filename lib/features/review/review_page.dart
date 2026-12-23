@@ -6,6 +6,7 @@ import '../../shared/widgets/app_bottom_bar.dart';
 import '../notif/notif_page.dart';
 import '../profile/profile_page.dart';
 import 'review_data.dart';
+import '../../shared/widgets/pull_refresh.dart';
 
 const _navy = Color(0xFF193A65);
 const _blue = Color(0xFF0A93D1);
@@ -50,7 +51,7 @@ class _ReviewPageState extends State<ReviewPage> {
       bottomNavigationBar: NotifBottomBar(
         current: AppTab.review,
         onHome: () => Navigator.popUntil(context, (r) => r.isFirst),
-        onProfile: () => Navigator.push(context, fadeRoute(const ProfilePage())),
+        onProfile: () => Navigator.push(context, tabRoute(const ProfilePage())),
       ),
       body: Column(children: [
         _header(),
@@ -66,12 +67,15 @@ class _ReviewPageState extends State<ReviewPage> {
             ),
             child: ListenableBuilder(
               listenable: _store,
-              builder: (context, _) => ListView(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
-                children: [
-                  if (widget.canSeeIncoming) ...[_toggle(), const SizedBox(height: 16)],
-                  if (_tab == 0 || !widget.canSeeIncoming) ..._mine() else ..._incoming(),
-                ],
+              builder: (context, _) => PullRefresh(
+                onRefresh: _store.muatJoSaya,
+                child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                    children: [
+                      if (widget.canSeeIncoming) ...[_toggle(), const SizedBox(height: 16)],
+                      if (_tab == 0 || !widget.canSeeIncoming) ..._mine() else ..._incoming(),
+                    ],
+                ),
               ),
             ),
           ),
@@ -89,18 +93,11 @@ class _ReviewPageState extends State<ReviewPage> {
         padding: EdgeInsets.fromLTRB(
             16, MediaQuery.paddingOf(context).top + 12, 16, 14),
         child: Row(children: [
-          Material(
-            color: Colors.white,
-            shape: const CircleBorder(),
-            child: InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => Navigator.maybePop(context),
-              child: const SizedBox(
-                width: 40,
-                height: 40,
-                child: Icon(Icons.arrow_back, color: _ink),
-              ),
-            ),
+          IconButton.filled(
+            style: IconButton.styleFrom(
+                backgroundColor: Colors.white, foregroundColor: _ink),
+            icon: const Icon(Icons.chevron_left),
+            onPressed: () => Navigator.maybePop(context),
           ),
           const SizedBox(width: 12),
           Text(
