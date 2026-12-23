@@ -251,6 +251,15 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
         child: IconButton(onPressed: onTap, tooltip: label, icon: Icon(icon, color: _ink)),
       );
 
+  /// "Budi Santoso" menjadi "BS".
+  String _inisial(String nama) => nama
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((kata) => kata.isNotEmpty)
+      .take(2)
+      .map((kata) => kata[0].toUpperCase())
+      .join();
+
   Widget _header() {
     return Container(
       decoration: BoxDecoration(
@@ -282,7 +291,14 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
             ]),
           ),
           const SizedBox(width: 12),
-          _circle(Icons.person_outline, widget.onProfile, 'Profil'),
+          // Tombol profil: inisial nama, sama seperti di Daftar Pesanan Pekerjaan.
+          IconButton.filled(
+            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _navy),
+            tooltip: 'Profil',
+            onPressed: widget.onProfile,
+            icon: Text(_inisial(widget.userName),
+                style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
+          ),
         ]),
         const SizedBox(height: 16),
         TextField(
