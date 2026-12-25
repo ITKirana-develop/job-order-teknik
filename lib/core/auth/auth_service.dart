@@ -27,27 +27,16 @@ class AuthService {
     required String password,
   }) async {
     try {
-      AppSession.instance.clear();
-
-      // Jika session lama masih aktif di Laravel, akhiri dulu.
-      final home = await _ambilHalaman('/home');
-      if (home.querySelector('#logout-form') != null) {
-        await _logoutServer();
+      try {
+        await _masuk(username, password);
+      } on DioException catch (e) {
+        // Server menolak (password salah dll): jangan diulang.
+        if (e.response != null) rethrow;
+        // Sambungan pertama kadang gagal: coba sekali lagi otomatis.
+        debugPrint('LOGIN diulang: ${e.type} ${e.requestOptions.path} ${e.error}');
+        await Future<void>.delayed(const Duration(milliseconds: 500));
+        await _masuk(username, password);
       }
-
-      final token = await ApiClient.instance.ambilCsrfToken();
-      final response = await ApiClient.instance.dio.post(
-        '/login',
-        data: {'username': username, 'password': password},
-        options: Options(headers: {'X-CSRF-TOKEN': token}),
-      );
-
-      final data = response.data;
-      if (data is! Map || data['success'] != true) {
-        throw AuthException('Balasan server tidak dikenali.');
-      }
-
-      await _muatUser(username);
     } on DioException catch (e) {
       throw AuthException(_pesanError(e));
     } on AuthException {
@@ -55,6 +44,30 @@ class AuthService {
     } catch (e) {
       throw AuthException('Login gagal: $e');
     }
+  }
+
+  Future<void> _masuk(String username, String password) async {
+    AppSession.instance.clear();
+
+    // Jika session lama masih aktif di Laravel, akhiri dulu.
+    final home = await _ambilHalaman('/home');
+    if (home.querySelector('#logout-form') != null) {
+      await _logoutServer();
+    }
+
+    final token = await ApiClient.instance.ambilCsrfToken();
+    final response = await ApiClient.instance.dio.post(
+      '/login',
+      data: {'username': username, 'password': password},
+      options: Options(headers: {'X-CSRF-TOKEN': token}),
+    );
+
+    final data = response.data;
+    if (data is! Map || data['success'] != true) {
+      throw AuthException('Balasan server tidak dikenali.');
+    }
+
+    await _muatUser(username);
   }
 
   /// Membaca ulang menu dan data user untuk tarik-muat-ulang di Beranda.

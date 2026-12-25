@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
-import '../home/home_page.dart';
+import '../../shared/widgets/app_logo.dart';
 import '../../core/navigation/app_routes.dart';
 import '../auth/login_page.dart';
 class SplashPage extends StatefulWidget {
@@ -126,7 +126,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
                 opacity: logo.clamp(0.0, 1.0),
                 child: Transform.scale(
                   scale: 0.6 + 0.4 * logo,
-                  child: const _LogoMark(),
+                  child: const AppLogo(elevated: true),
                 ),
               ),
             ],
@@ -136,6 +136,7 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           progress: _title.value,
           child: const Text(
             'JOB ORDER',
+            textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.white,
               fontSize: 32,
@@ -159,34 +160,6 @@ class _SplashPageState extends State<SplashPage> with TickerProviderStateMixin {
           ),
         ),
       ],
-    );
-  }
-}
-
-/// Kotak putih logo. Ganti isi [child] dengan logo asli:
-/// Image.asset('assets/images/logo.png', width: 60)
-class _LogoMark extends StatelessWidget {
-  const _LogoMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 96,
-      height: 96,
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x47141413),
-            blurRadius: 32,
-            spreadRadius: -10,
-            offset: Offset(0, 16),
-          ),
-        ],
-      ),
-      alignment: Alignment.center,
-      child: const Icon(Icons.handyman_rounded, size: 48, color: AppColors.navy),
     );
   }
 }

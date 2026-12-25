@@ -42,10 +42,10 @@ class FloatingMenu extends StatefulWidget {
 }
 
 class _FloatingMenuState extends State<FloatingMenu> {
-  static const double _size = 52;
+  static const double _size = 56;
 
-  bool _right = true; // menempel di sisi kanan atau kiri
-  double _y = 0.75; // posisi vertikal, 0 = atas, 1 = bawah
+  bool _right = false; // sisi tempel; awalnya di kiri bawah
+  double _y = 0.94; // posisi vertikal, 0 = atas, 1 = bawah
   Offset? _drag; // posisi saat sedang digeser
   bool _panelOpen = false;
 
@@ -62,9 +62,7 @@ class _FloatingMenuState extends State<FloatingMenu> {
       barrierColor: Colors.black26,
       builder: (ctx) {
         Widget item(String id, IconData icon, String label,
-                {bool aktif = true,
-                Color bg = AppColors.softBlue,
-                Color fg = AppColors.softBlueInk}) =>
+                {bool aktif = true, Color warna = AppColors.blue}) =>
             SizedBox(
               width: 94,
               child: Opacity(
@@ -75,11 +73,7 @@ class _FloatingMenuState extends State<FloatingMenu> {
                 child: Padding(
                   padding: const EdgeInsets.symmetric(vertical: 6),
                   child: Column(mainAxisSize: MainAxisSize.min, children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: bg,
-                      child: Icon(icon, color: fg, size: 26),
-                    ),
+                    _Bola(size: 60, warna: warna, icon: icon),
                     const SizedBox(height: 8),
                     Text(label,
                         style: const TextStyle(
@@ -106,7 +100,7 @@ class _FloatingMenuState extends State<FloatingMenu> {
                     aktif: bisaKembali),
                 item('beranda', Icons.home_rounded, 'Beranda'),
                 item('keluar', Icons.power_settings_new_rounded, 'Keluar',
-                    bg: AppColors.softRed, fg: AppColors.softRedInk),
+                    warna: AppColors.error),
               ],
             ),
           ),
@@ -208,24 +202,52 @@ class _FloatingMenuState extends State<FloatingMenu> {
               if (range > 0) _y = ((end.dy - minY) / range).clamp(0.0, 1.0);
               _drag = null;
             }),
-            child: Material(
-              color: Colors.white,
-              elevation: 6,
-              shape: const CircleBorder(
-                  side: BorderSide(color: AppColors.blue, width: 2)),
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: _openPanel,
-                child: const SizedBox(
-                  width: _size,
-                  height: _size,
-                  child: Icon(Icons.menu_rounded, color: AppColors.blue),
-                ),
-              ),
+            onTap: _openPanel,
+            child: const _Bola(
+              size: _size,
+              warna: AppColors.blue,
+              icon: Icons.menu_rounded,
             ),
           ),
         ),
       ]);
     });
+  }
+}
+/// Tombol bulat: warna lembut dengan bayangan supaya tampak timbul.
+class _Bola extends StatelessWidget {
+  const _Bola({required this.size, required this.warna, required this.icon});
+
+  final double size;
+  final Color warna;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Colors.white, Color.lerp(Colors.white, warna, 0.08)!],
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x33193A65),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+          BoxShadow(
+            color: Color(0x1F193A65),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+        ],
+      ),
+      child: Icon(icon, color: warna, size: size * 0.44),
+    );
   }
 }

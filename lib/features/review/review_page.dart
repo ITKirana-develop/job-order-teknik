@@ -600,7 +600,7 @@ Future<void> tampilkanFormReview(BuildContext context, ReviewItem e) async {
   ReviewStore.instance
       .kirim(e, rating: hasil.rating, tags: hasil.tags, pesan: hasil.pesan);
   ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Review terkirim (data contoh, belum ke server).')),
+    const SnackBar(content: Text('Review terkirim.')),
   );
 }
 

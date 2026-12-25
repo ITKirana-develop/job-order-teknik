@@ -12,6 +12,7 @@ import '../../core/navigation/app_routes.dart';
 import '../../core/session/app_session.dart';
 import '../../core/session/user_model.dart';
 import '../../shared/widgets/app_bottom_bar.dart';
+import '../../shared/widgets/app_logo.dart';
 import '../../shared/widgets/pull_refresh.dart';
 import '../../core/auth/auth_service.dart';
 
@@ -118,33 +119,9 @@ class _HomePageState extends State<HomePage> {
     return Icons.build_outlined;
   }
 
-  Widget _menuRow(BuildContext context, List<HomeMenu> items, int start) {
-    Widget card(int i) => Expanded(
-          child: _MenuCard(
-            title: items[i].title,
-            subtitle: items[i].desc,
-            icon: _icon(items[i]),
-            dark: i.isOdd,
-            onTap: () => _openMenu(context, items[i]),
-          ),
-        );
-
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        card(start),
-        if (start + 1 < items.length) ...[
-          const SizedBox(width: 14),
-          card(start + 1),
-        ],
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     const headerH = 250.0;
-    const cardH = 146.0;
     const overlap = 34.0;
 
     // Semua data user dibaca dari satu sumber.
@@ -167,6 +144,19 @@ class _HomePageState extends State<HomePage> {
         .toList()
       ..sort((a, b) => urutan(a).compareTo(urutan(b)));
 
+    // Urutan kartu: Request (biru), lalu putih, lalu biru muda.
+    final cards = <Widget>[
+      if (canCreate) _RequestCard(onTap: () => _openCreate(context)),
+      for (final (i, menu) in menus.indexed)
+        _RequestCard(
+          title: menu.title,
+          subtitle: menu.desc,
+          icon: _icon(menu),
+          color: i.isEven ? Colors.white : const Color(0xFFCDEBFB),
+          onTap: () => _openMenu(context, menu),
+        ),
+    ];
+
     return Scaffold(
       backgroundColor: _C.warmConcrete,
       extendBody: true, // foto menerus sampai ke belakang navigasi
@@ -181,61 +171,47 @@ class _HomePageState extends State<HomePage> {
         onRefresh: _segarkan,
         child: CustomScrollView(
           slivers: [
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: headerH + cardH - overlap,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    _Header(height: headerH, userName: userName, roleName: roleName, initials: user?.initials ?? '', onProfile: () => _openProfile(context)),
-                    // Satu menu saja: bentuknya sama dengan kartu Permintaan.
-                    if (menus.length == 1)
-                      Positioned(
-                        top: headerH - overlap,
-                        left: 0,
-                        right: 0,
-                        child: _RequestCard(
-                          title: menus.first.title,
-                          subtitle: menus.first.desc,
-                          icon: _icon(menus.first),
-                          color: Colors.white,
-                          onTap: () => _openMenu(context, menus.first),
-                        ),
-                      ),
-                    if (menus.length > 1)
-                      Positioned(
-                        top: headerH - overlap,
-                        left: 20,
-                        right: 20,
-                        child: SizedBox(
-                          height: cardH,
-                          child: _menuRow(context, menus, 0),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-            // Baris kartu tambahan, jika menunya lebih dari dua.
-            for (var i = 2; i < menus.length; i += 2)
-              SliverToBoxAdapter(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
-                  child: SizedBox(height: cardH, child: _menuRow(context, menus, i)),
-                ),
-              ),
-            if (canCreate) ...[
-              const SliverToBoxAdapter(child: SizedBox(height: 20)),
-              SliverToBoxAdapter(
-                child: _RequestCard(onTap: () => _openCreate(context)),
-              ),
-            ],
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            // Satu layar penuh: hanya bisa di-scroll kalau layarnya terlalu pendek.
             SliverFillRemaining(
               hasScrollBody: false,
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(minHeight: 260),
-                child: _PlantPhoto(lastLogin: lastLogin),
+              child: Column(
+                children: [
+                  // Header dan semua kartu kecuali yang paling bawah.
+                  Stack(
+                    children: [
+                      _Header(height: headerH, userName: userName, roleName: roleName, initials: user?.initials ?? '', onProfile: () => _openProfile(context)),
+                      Padding(
+                        padding: const EdgeInsets.only(top: headerH - overlap),
+                        child: Column(
+                          children: [
+                            for (final card in cards.take(cards.isEmpty ? 0 : cards.length - 1)) ...[
+                              card,
+                              const SizedBox(height: 14),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  // Foto di bawah, hanya ditimpa oleh kartu terakhir.
+                  Expanded(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 260),
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            top: 60,
+                            left: 0,
+                            right: 0,
+                            bottom: 0,
+                            child: _PlantPhoto(lastLogin: lastLogin),
+                          ),
+                          if (cards.isNotEmpty) cards.last,
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -272,14 +248,7 @@ class _Header extends StatelessWidget {
           children: [
             Row(
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
+                const AppLogo(size: 44, radius: 14, iconSize: 24),
                 const SizedBox(width: 10),
                 const Text('JOB ORDER',
                     style: TextStyle(
@@ -330,71 +299,10 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _MenuCard extends StatelessWidget {
-  const _MenuCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.dark,
-    required this.onTap,
-  });
-  final String title, subtitle;
-  final IconData icon;
-  final bool dark;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: dark ? _C.navy : Colors.white,
-      borderRadius: BorderRadius.circular(26),
-      elevation: 6,
-      shadowColor: Colors.black26,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(26),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: dark ? _C.signalBlue : _C.warmConcrete,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 22, color: dark ? Colors.white : _C.navy),
-              ),
-              const Spacer(),
-              Text(title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: dark ? Colors.white : _C.ink,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700)),
-              const SizedBox(height: 2),
-              Text(subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: dark ? const Color(0xFFE5E2DA) : _C.inkMuted,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500)),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _RequestCard extends StatelessWidget {
   const _RequestCard({
     required this.onTap,
-    this.title = 'Permintaan\nPesanan Pekerjaan',
+    this.title = 'Request Job Order',
     this.subtitle = 'Buat job order baru untuk perbaikan atau perawatan mesin',
     this.icon = Icons.add_rounded,
     this.color = _C.signalBlue,
@@ -501,7 +409,7 @@ class _PlantPhoto extends StatelessWidget {
           ),
           Container(color: const Color.fromARGB(136, 34, 100, 187).withOpacity(0.35)),
           Positioned(
-            top: 24,
+            top: 98, // di bawah kartu yang menimpa foto
             left: 0,
             right: 0,
             child: Center(
