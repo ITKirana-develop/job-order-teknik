@@ -186,7 +186,7 @@ class _HomePageState extends State<HomePage> {
                           children: [
                             for (final card in cards.take(cards.isEmpty ? 0 : cards.length - 1)) ...[
                               card,
-                              const SizedBox(height: 14),
+                              const SizedBox(height: 12),
                             ],
                           ],
                         ),
@@ -196,7 +196,7 @@ class _HomePageState extends State<HomePage> {
                   // Foto di bawah, hanya ditimpa oleh kartu terakhir.
                   Expanded(
                     child: ConstrainedBox(
-                      constraints: const BoxConstraints(minHeight: 260),
+                      constraints: const BoxConstraints(minHeight: 310),
                       child: Stack(
                         children: [
                           Positioned(
@@ -315,21 +315,21 @@ class _RequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(left: 56, right: 20),
+      padding: const EdgeInsets.only(left: 48, right: 20),
       child: Stack(
         clipBehavior: Clip.none,
         children: [
           Material(
             color: color,
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(24),
             elevation: 6,
             shadowColor: color.withOpacity(0.4),
             child: InkWell(
-              borderRadius: BorderRadius.circular(28),
+              borderRadius: BorderRadius.circular(24),
               onTap: onTap,
               child: Container(
-                constraints: const BoxConstraints(minHeight: 138),
-                padding: const EdgeInsets.fromLTRB(56, 16, 16, 16),
+                constraints: const BoxConstraints(minHeight: 104),
+                padding: const EdgeInsets.fromLTRB(44, 12, 14, 12),
                 child: Row(
                   children: [
                     Expanded(
@@ -353,13 +353,13 @@ class _RequestCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 12),
+                    const SizedBox(width: 10),
                     Container(
-                      width: 52,
-                      height: 82,
+                      width: 44,
+                      height: 60,
                       decoration: BoxDecoration(
                         color: _C.warmConcrete,
-                        borderRadius: BorderRadius.circular(22),
+                        borderRadius: BorderRadius.circular(18),
                       ),
                       child: const Icon(Icons.north_east_rounded, size: 20, color: _C.ink),
                     ),
@@ -369,19 +369,19 @@ class _RequestCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            left: -44,
+            left: -34,
             top: 0,
             bottom: 0,
             child: Center(
               child: Container(
-                width: 88,
-                height: 88,
+                width: 68,
+                height: 68,
                 decoration: BoxDecoration(
                   color: _C.navy,
                   shape: BoxShape.circle,
-                  border: Border.all(color: _C.warmConcrete, width: 5),
+                  border: Border.all(color: _C.warmConcrete, width: 4),
                 ),
-                child: Icon(icon, size: 34, color: _C.signalBlue),
+                child: Icon(icon, size: 28, color: _C.signalBlue),
               ),
             ),
           ),
@@ -409,7 +409,7 @@ class _PlantPhoto extends StatelessWidget {
           ),
           Container(color: const Color.fromARGB(136, 34, 100, 187).withOpacity(0.35)),
           Positioned(
-            top: 98, // di bawah kartu yang menimpa foto
+            top: 66, // di bawah kartu yang menimpa foto
             left: 0,
             right: 0,
             child: Center(

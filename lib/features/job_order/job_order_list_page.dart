@@ -148,11 +148,12 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
 
     return Scaffold(
       backgroundColor: _bg,
+      extendBody: true,
       bottomNavigationBar: _bottomBar(),
       body: PullRefresh(
         onRefresh: () => _load(diam: true),
         child: ListView(
-          padding: EdgeInsets.zero,
+          padding: const EdgeInsets.only(bottom: 170),
           children: [
             _header(_total),
             if (_loading)
@@ -348,8 +349,8 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
   Widget _jobCard(JobOrderRingkas j) {
     final done = j.status == 'completed';
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFE3F1FD),
         image: const DecorationImage(
@@ -376,18 +377,18 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
                     color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
           ),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(j.judul, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700)),
         Row(children: [
           const Icon(Icons.location_on_outlined, size: 16, color: _navy),
           const SizedBox(width: 4),
           Expanded(child: Text(j.lokasi)),
         ]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         _info('Klasifikasi', _classifications[j.klasifikasi] ?? j.klasifikasi),
-        _info('Persetujuan', _approvals[j.persetujuan] ?? '-'),
-        _info('Prioritas', _priorities[j.prioritas] ?? '-'),
-        const Divider(color: _line),
+        _pair(_info('Persetujuan', _approvals[j.persetujuan] ?? '-'),
+            _info('Prioritas', _priorities[j.prioritas] ?? '-')),
+        const Divider(color: _line, height: 10),
         _pair(_info('Dibuat oleh', j.pembuat), _info('Jadwal', j.tanggal)),
         _pair(_info('PJ Teknik', j.pj), _info('Teknisi', j.teknisi)),
         // Pembuat JO: tombol Beri review / review miliknya sendiri.
@@ -399,7 +400,7 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: _navy,
                 overlayColor: _blue,
-                minimumSize: const Size.fromHeight(46),
+                minimumSize: const Size.fromHeight(42),
               ),
               onPressed: () async {
                 await Navigator.push(context, fadeRoute(JobOrderDetailLoader(id: j.id)));
@@ -434,8 +435,8 @@ class _JobOrderListPageState extends State<JobOrderListPage> {
 
   Widget _info(String label, String value) => Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         decoration: BoxDecoration(
           color: Colors.white,
           border: Border.all(color: _line),

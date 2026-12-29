@@ -227,7 +227,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
       body: PullRefresh(
         onRefresh: () => _load(diam: true),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 110),
+          padding: const EdgeInsets.only(bottom: 170),
           children: [
             _header(),
             if (data != null) _stats(data),
@@ -373,7 +373,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
   Widget _stats(JobOrderResult d) {
     Widget box(String label, int n, Color bg, Color fg, Color number) => Expanded(
           child: Container(
-            height: 66,
+            height: 52,
             padding: const EdgeInsets.symmetric(horizontal: 16),
             decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(24)),
             child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
@@ -383,7 +383,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
           ),
         );
     return Padding(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(14),
       child: Column(children: [
         Row(children: [
           box('Total', d.total, _ink, Colors.white, _primary),
@@ -408,7 +408,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
 
   Widget _info(String label, String value) => Expanded(
         child: Container(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
           decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14), border: Border.all(color: _outline)),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(label, style: const TextStyle(color: _muted, fontSize: 13)),
@@ -441,8 +441,8 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
         : job.pjs.map((n) => n == job.primaryPj ? '$n ★' : n).join(', ');
 
     return Container(
-      margin: const EdgeInsets.fromLTRB(20, 0, 20, 14),
-      padding: const EdgeInsets.all(16),
+      margin: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+      padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: const Color(0xFFE5F2FD),
         image: const DecorationImage(
@@ -459,16 +459,16 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
           const Spacer(),
           _pill(priorityOptions['${job.priority}'] ?? 'Unknown', prioBg, prioFg),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 6),
         Text(job.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _ink, fontSize: 16, fontWeight: FontWeight.w700)),
         Row(children: [
           const Icon(Icons.location_on_outlined, size: 15, color: _muted),
           const SizedBox(width: 4),
           Expanded(child: Text(job.location, style: const TextStyle(color: _muted, fontSize: 13))),
         ]),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         _pill(job.classification, Colors.white, _ink),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         Row(children: [
           for (var i = 1; i <= 4; i++)
             Expanded(
@@ -488,7 +488,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
           const SizedBox(width: 8),
           Expanded(child: Text(job.flowStatus ?? note, textAlign: TextAlign.end, style: const TextStyle(color: _muted, fontSize: 13))),
         ]),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         IntrinsicHeight(
           child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
             _info('PJ Teknik', pj),
@@ -496,19 +496,19 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
             _info('Teknisi', job.technicians.isEmpty ? 'Belum ditugaskan' : job.technicians.join(', ')),
           ]),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         Row(children: [_info('Mulai', _date(job.startDate)), const SizedBox(width: 8), _info('Selesai', _date(job.endDate))]),
-        const SizedBox(height: 12),
+        const SizedBox(height: 8),
         FilledButton(
           onPressed: () => _openDetail(job.id),
           style: FilledButton.styleFrom(
             backgroundColor: _navy,
-            minimumSize: const Size.fromHeight(48),
+            minimumSize: const Size.fromHeight(42),
             padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
           ),
           child: const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
             Text('Lihat detail', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
-            CircleAvatar(radius: 16, backgroundColor: Colors.white, child: Icon(Icons.visibility_outlined, size: 18, color: _navy)),
+            CircleAvatar(radius: 14, backgroundColor: Colors.white, child: Icon(Icons.visibility_outlined, size: 18, color: _navy)),
           ]),
         ),
       ]),

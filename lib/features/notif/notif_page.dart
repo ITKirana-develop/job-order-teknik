@@ -21,6 +21,10 @@ const _amber = Color(0xFFF5A623);
 void bukaNotif(BuildContext context) =>
     Navigator.push(context, tabRoute(const NotifPage()));
 
+/// Jarak tambahan navigator dari bawah, berlaku di semua halaman.
+/// Makin besar angkanya, makin naik.
+const double jarakNavigator = 20;
+
 /// Menu bawah yang titik Notif-nya mengikuti jumlah tugas yang menunggu.
 class NotifBottomBar extends StatelessWidget {
   const NotifBottomBar({
@@ -39,15 +43,22 @@ class NotifBottomBar extends StatelessWidget {
     // Memuat hanya jika data sudah lebih dari 2 menit.
     WidgetsBinding.instance
         .addPostFrameCallback((_) => NotifStore.instance.muatJikaPerlu());
-    return ListenableBuilder(
-      listenable: NotifStore.instance,
-      builder: (context, _) => AppBottomBar(
-        current: current,
-        onHome: onHome,
-        onReview: onReview,
-        onNotif: () => bukaNotif(context),
-        onProfile: onProfile,
-        hasUnreadNotif: NotifStore.instance.jumlah > 0,
+    // SafeArea menghindari tombol/gesture HP, Padding menaikkan navigator.
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: jarakNavigator),
+        child: ListenableBuilder(
+          listenable: NotifStore.instance,
+          builder: (context, _) => AppBottomBar(
+            current: current,
+            onHome: onHome,
+            onReview: onReview,
+            onNotif: () => bukaNotif(context),
+            onProfile: onProfile,
+            hasUnreadNotif: NotifStore.instance.jumlah > 0,
+          ),
+        ),
       ),
     );
   }

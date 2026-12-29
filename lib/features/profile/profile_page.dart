@@ -90,9 +90,10 @@ class _ProfilePageState extends State<ProfilePage> {
       ),
       child: Scaffold(
         backgroundColor: const Color(0xFFE3F1FD),
+        extendBody: true,
         bottomNavigationBar: NotifBottomBar(
           current: AppTab.profile,
-          onHome: () => Navigator.of(context).maybePop(),
+          onHome: () => Navigator.of(context).popUntil((r) => r.isFirst),
           onReview: () => Navigator.of(context).push(
             tabRoute(ReviewPage(canSeeIncoming: bisaLihatSemuaReview())),
           ),
@@ -111,6 +112,7 @@ class _ProfilePageState extends State<ProfilePage> {
           child: PullRefresh(
             onRefresh: _segarkan,
             child: SingleChildScrollView(
+            padding: const EdgeInsets.only(bottom: 120),
             child: Column(
               children: [
                 // ── Kartu atas: foto + avatar + statistik ──────────────
