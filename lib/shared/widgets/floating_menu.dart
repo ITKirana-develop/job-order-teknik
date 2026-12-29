@@ -250,4 +250,4 @@ class _Bola extends StatelessWidget {
       child: Icon(icon, color: warna, size: size * 0.44),
     );
   }
-}
+} 
