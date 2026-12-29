@@ -39,7 +39,7 @@ class ApiClient {
     if (kIsWeb) return Uri.base.origin;
     return const String.fromEnvironment(
       'BASE_URL',
-      defaultValue: 'http://127.0.0.1:8000',
+      defaultValue: 'http://129.168.9.90:8000',
     );
   }
 
