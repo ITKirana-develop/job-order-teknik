@@ -227,7 +227,7 @@ class _MyCreatedJobOrdersPageState extends State<MyCreatedJobOrdersPage> {
       body: PullRefresh(
         onRefresh: () => _load(diam: true),
         child: ListView(
-          padding: const EdgeInsets.only(bottom: 170),
+          padding: const EdgeInsets.only(bottom: 140),
           children: [
             _header(),
             if (data != null) _stats(data),
