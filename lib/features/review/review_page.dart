@@ -33,7 +33,15 @@ class ReviewPage extends StatefulWidget {
 
 class _ReviewPageState extends State<ReviewPage> {
   final _store = ReviewStore.instance;
-  int _tab = 0;
+  int? _tabPilihan; // null = belum dipilih user
+
+  /// Tab "Review masuk" muncul jika server mengirim review dari orang lain.
+  bool get _adaMasuk => widget.canSeeIncoming || _store.masuk.isNotEmpty;
+
+  int get _tab {
+    if (!_adaMasuk) return 0;
+    return _tabPilihan ?? (_store.items.any((e) => e.milikSaya) ? 0 : 1);
+  }
   String _query = '';
   String _fMine = 'semua'; // semua | belum | sudah
   String _fIn = 'semua'; // semua | baru | bintang5 | perlu
@@ -54,7 +62,8 @@ class _ReviewPageState extends State<ReviewPage> {
         onProfile: () => Navigator.push(context, tabRoute(const ProfilePage())),
       ),
       body: Column(children: [
-        _header(),
+        ListenableBuilder(
+            listenable: _store, builder: (context, _) => _header()),
         Expanded(
           // Latar batik biru, sama seperti header dan kartu di daftar JO.
           child: Container(
@@ -72,8 +81,8 @@ class _ReviewPageState extends State<ReviewPage> {
                 child: ListView(
                     padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                     children: [
-                      if (widget.canSeeIncoming) ...[_toggle(), const SizedBox(height: 16)],
-                      if (_tab == 0 || !widget.canSeeIncoming) ..._mine() else ..._incoming(),
+                      if (_adaMasuk) ...[_toggle(), const SizedBox(height: 16)],
+                      if (_tab == 0) ..._mine() else ..._incoming(),
                     ],
                 ),
               ),
@@ -101,7 +110,7 @@ class _ReviewPageState extends State<ReviewPage> {
           ),
           const SizedBox(width: 12),
           Text(
-            _tab == 1 && widget.canSeeIncoming ? 'Review masuk' : 'Review',
+            _tab == 1 ? 'Review masuk' : 'Review',
             style: const TextStyle(color: _ink, fontSize: 17, fontWeight: FontWeight.w800),
           ),
         ]),
@@ -119,7 +128,7 @@ class _ReviewPageState extends State<ReviewPage> {
             Expanded(
               child: GestureDetector(
                 onTap: () => setState(() {
-                  _tab = i;
+                  _tabPilihan = i;
                   _query = '';
                 }),
                 child: AnimatedContainer(
@@ -281,7 +290,7 @@ class _ReviewPageState extends State<ReviewPage> {
       const SizedBox(height: 16),
       if (tampil.isEmpty)
         _kosong(semua.isEmpty
-            ? 'Belum ada job order selesai yang Anda buat.'
+            ? 'Belum ada job order selesai yang bisa Anda nilai.'
             : 'Tidak ada job order yang cocok.')
       else
         _kotak([
@@ -312,7 +321,7 @@ class _ReviewPageState extends State<ReviewPage> {
 
   Widget _mineCard(ReviewItem e) {
     // Pembuat JO biasa tidak melihat isi review di sini.
-    final sembunyi = e.sudah && !widget.canSeeIncoming;
+    const sembunyi = false; // server sudah menyaring hak lihat
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -396,7 +405,7 @@ class _ReviewPageState extends State<ReviewPage> {
   // ---------- Tab 2: Review masuk ----------
 
   List<Widget> _incoming() {
-    final semua = _store.items.where((e) => e.sudah).toList()
+    final semua = _store.masuk
       ..sort((a, b) => b.tanggalReview!.compareTo(a.tanggalReview!));
     final tampil = semua.where((e) {
       final cocok = switch (_fIn) {
@@ -426,7 +435,7 @@ class _ReviewPageState extends State<ReviewPage> {
       const SizedBox(height: 16),
       if (tampil.isEmpty)
         _kosong(semua.isEmpty
-            ? 'Belum ada review.\nSementara hanya review dari perangkat ini.'
+            ? 'Belum ada review.'
             : 'Belum ada review yang cocok.')
       else
         _kotak([
@@ -597,11 +606,16 @@ Future<void> tampilkanFormReview(BuildContext context, ReviewItem e) async {
     builder: (_) => _FormSheet(item: e),
   );
   if (hasil == null || !context.mounted) return;
-  ReviewStore.instance
-      .kirim(e, rating: hasil.rating, tags: hasil.tags, pesan: hasil.pesan);
-  ScaffoldMessenger.of(context).showSnackBar(
-    const SnackBar(content: Text('Review terkirim.')),
-  );
+  final messenger = ScaffoldMessenger.of(context);
+  String info;
+  try {
+    await ReviewStore.instance
+        .kirim(e, rating: hasil.rating, tags: hasil.tags, pesan: hasil.pesan);
+    info = 'Review terkirim.';
+  } catch (err) {
+    info = 'Gagal mengirim review. $err';
+  }
+  messenger.showSnackBar(SnackBar(content: Text(info)));
 }
 
 // ---------- Lihat review ----------

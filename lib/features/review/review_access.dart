@@ -23,3 +23,10 @@ bool milikSaya(JobOrderRingkas j) {
   final nama = rapi(AppSession.instance.currentUser?.name ?? '');
   return nama.isNotEmpty && rapi(j.pembuat) == nama;
 }
+
+bool sayaPengerja(JobOrderRingkas j) {
+  String rapi(String s) => s.trim().toLowerCase();
+  final nama = rapi(AppSession.instance.currentUser?.name ?? '');
+  return nama.isNotEmpty &&
+      j.teknisi.split(RegExp(r'[,;&]')).any((t) => rapi(t) == nama);
+}

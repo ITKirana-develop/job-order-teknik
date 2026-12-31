@@ -1,46 +1,43 @@
 // Lokasi: lib/features/review/review_data.dart
-// Review disimpan di memori aplikasi (belum ke server): hilang saat aplikasi
-// ditutup, dan hanya terlihat di perangkat ini.
+// Review dibaca dan disimpan lewat server (route /user/job-orders/{id}/reviews).
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../core/network/api_client.dart';
 import '../../core/session/app_session.dart';
 import '../job_order/job_order_service.dart';
-import 'review_access.dart';
 
+/// Satu baris di halaman Review: data JO ditambah (jika ada) satu review.
 class ReviewItem {
-  ReviewItem({
-    required this.id,
-    required this.nomor,
-    required this.judul,
-    required this.penerima,
-    required this.peranPenerima,
-    required this.selesai,
-    required this.pemilik,
-    this.rating,
-    this.tags = const [],
-    this.pesan,
-    this.pemberi,
-    this.peranPemberi,
-    this.tanggalReview,
-  });
+  ReviewItem(this.jo, {this.bolehReview = false, Map? review})
+      : rating = (review?['rating'] as num?)?.toInt(),
+        tags = List<String>.from(review?['tags'] as List? ?? const []),
+        pesan = review?['message'] as String?,
+        pemberi = review?['reviewer_name'] as String?,
+        peranPemberi = review?['reviewer_role'] as String?,
+        tanggalReview =
+            DateTime.tryParse('${review?['created_at'] ?? ''}')?.toLocal();
 
-  final int id;
-  final String nomor, judul, penerima, peranPenerima;
+  final JobOrderRingkas jo;
+  final bool bolehReview;
+  final int? rating;
+  final List<String> tags;
+  final String? pesan, pemberi, peranPemberi;
+  final DateTime? tanggalReview;
+
+  int get id => jo.id;
+  String get nomor => jo.nomor;
+  String get judul => jo.judul;
+
+  bool get _adaTeknisi => jo.teknisi.trim().isNotEmpty && jo.teknisi != '-';
+  String get penerima => _adaTeknisi ? jo.teknisi : jo.pj;
+  String get peranPenerima => _adaTeknisi ? 'Teknisi' : 'PJ Teknik';
 
   /// Tanggal jadwal JO (kolom "Jadwal" di daftar).
-  final DateTime selesai;
+  DateTime get selesai => _tanggal(jo.tanggal);
 
-  /// Username pembuat JO yang memberi review.
-  final String pemilik;
-
-  /// JO ini milik user yang sedang login?
-  bool get milikSaya =>
-      pemilik.isNotEmpty && pemilik == AppSession.instance.currentUser?.username;
-
-  int? rating;
-  List<String> tags;
-  String? pesan, pemberi, peranPemberi;
-  DateTime? tanggalReview;
+  /// Muncul di tab "Yang saya nilai".
+  bool get milikSaya => bolehReview || sudah;
 
   bool get sudah => rating != null;
 
@@ -48,6 +45,39 @@ class ReviewItem {
   bool get baru =>
       tanggalReview != null &&
       DateTime.now().difference(tanggalReview!).inDays < 3;
+
+  static DateTime _tanggal(String teks) {
+    final m = RegExp(r'(\d{1,2})/(\d{1,2})/(\d{2,4})').firstMatch(teks);
+    if (m == null) return DateTime.now();
+    var tahun = int.parse(m.group(3)!);
+    if (tahun < 100) tahun += 2000;
+    return DateTime(tahun, int.parse(m.group(2)!), int.parse(m.group(1)!));
+  }
+}
+
+/// Jawaban server untuk satu JO.
+class ReviewJo {
+  ReviewJo(this.jo, Map data)
+      : bolehReview = data['boleh_review'] == true,
+        teknisi = data['teknisi'] == true,
+        reviews = List<Map>.from(data['reviews'] as List? ?? const []);
+
+  final JobOrderRingkas jo;
+  final bool bolehReview, teknisi;
+  final List<Map> reviews;
+
+  /// Review buatan user yang login (kosong jika belum menilai).
+  ReviewItem get punyaSaya {
+    final saya = reviews.where((r) => r['milik_saya'] == true);
+    return ReviewItem(jo,
+        bolehReview: bolehReview, review: saya.isEmpty ? null : saya.first);
+  }
+
+  /// Review dari orang lain yang boleh dilihat user ini.
+  List<ReviewItem> get dariOrangLain => [
+        for (final r in reviews)
+          if (r['milik_saya'] != true) ReviewItem(jo, review: r),
+      ];
 }
 
 class ReviewStore extends ChangeNotifier {
@@ -62,38 +92,79 @@ class ReviewStore extends ChangeNotifier {
     'Hasil memuaskan',
   ];
 
-  final Map<String, ReviewItem> _peta = {};
+  final Map<int, ReviewJo> _data = {};
+  String? _user;
 
   bool memuat = false;
   String? galat;
 
-  List<ReviewItem> get items =>
-      _peta.values.toList()..sort((a, b) => b.selesai.compareTo(a.selesai));
+  /// Kosongkan data kalau akun yang login berganti.
+  void _cekUser() {
+    final sekarang = AppSession.instance.currentUser?.username;
+    if (sekarang != _user) {
+      _data.clear();
+      _user = sekarang;
+    }
+  }
 
-  /// Mengambil (atau membuat) catatan review untuk satu JO asli.
-  ReviewItem untuk(JobOrderRingkas j) => _peta.putIfAbsent(j.nomor, () {
-        final adaTeknisi = j.teknisi.trim().isNotEmpty && j.teknisi != '-';
-        return ReviewItem(
-          id: j.id,
-          nomor: j.nomor,
-          judul: j.judul,
-          penerima: adaTeknisi ? j.teknisi : j.pj,
-          peranPenerima: adaTeknisi ? 'Teknisi' : 'PJ Teknik',
-          selesai: _tanggal(j.tanggal),
-          pemilik: AppSession.instance.currentUser?.username ?? '',
-        );
-      });
+  ReviewJo? untuk(int id) {
+    _cekUser();
+    return _data[id];
+  }
 
-  /// Memuat JO selesai milik user yang login.
+  /// Tab "Yang saya nilai".
+  List<ReviewItem> get items {
+    _cekUser();
+    return _data.values.map((d) => d.punyaSaya).toList()
+      ..sort((a, b) => b.selesai.compareTo(a.selesai));
+  }
+
+  /// Tab "Review masuk".
+  List<ReviewItem> get masuk {
+    _cekUser();
+    return [for (final d in _data.values) ...d.dariOrangLain];
+  }
+
+  Future<void> _ambil(JobOrderRingkas jo) async {
+    _cekUser();
+    final pemilikData = _user;
+    final res = await ApiClient.instance.dio.get(
+      '/user/job-orders/${jo.id}/reviews',
+      options: Options(headers: {'Accept': 'application/json'}),
+    );
+    final data = res.data;
+    if (data is! Map || data['success'] != true) {
+      throw Exception('Balasan server tidak dikenali.');
+    }
+    // Abaikan jawaban yang datang setelah ganti akun.
+    if (pemilikData == AppSession.instance.currentUser?.username) {
+      _data[jo.id] = ReviewJo(jo, data);
+    }
+  }
+
+  /// Memuat review satu JO (dipakai kartu di daftar JO).
+  Future<void> muat(JobOrderRingkas jo) async {
+    try {
+      await _ambil(jo);
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Gagal memuat review ${jo.nomor}: $e');
+    }
+  }
+
+  /// Memuat semua JO selesai beserta reviewnya (halaman Review).
   Future<void> muatJoSaya() async {
     memuat = true;
     galat = null;
     notifyListeners();
     try {
-      final data = await JobOrderService.instance
+      _cekUser();
+      final daftar = await JobOrderService.instance
           .ambilDaftar(status: 'completed', perPage: 50);
-      for (final j in data.items) {
-        if (milikSaya(j)) untuk(j);
+      // Diambil 5 sekaligus supaya server lokal tidak kewalahan.
+      for (var i = 0; i < daftar.items.length; i += 5) {
+        await Future.wait(daftar.items.skip(i).take(5).map(_ambil));
+        notifyListeners();
       }
     } catch (e) {
       galat = '$e';
@@ -102,26 +173,22 @@ class ReviewStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Simulasi kirim review (belum ke server).
-  void kirim(ReviewItem item,
-      {required int rating, required List<String> tags, String? pesan}) {
-    final user = AppSession.instance.currentUser;
-    item
-      ..rating = rating
-      ..tags = tags
-      ..pesan = (pesan == null || pesan.trim().isEmpty) ? null : pesan.trim()
-      ..pemberi = user?.name ?? 'Anda'
-      ..peranPemberi = user?.roleName ?? 'Pembuat JO'
-      ..tanggalReview = DateTime.now();
-    notifyListeners();
-  }
-
-  static DateTime _tanggal(String teks) {
-    final m = RegExp(r'(\d{1,2})/(\d{1,2})/(\d{2,4})').firstMatch(teks);
-    if (m == null) return DateTime.now();
-    var tahun = int.parse(m.group(3)!);
-    if (tahun < 100) tahun += 2000;
-    return DateTime(tahun, int.parse(m.group(2)!), int.parse(m.group(1)!));
+  Future<void> kirim(ReviewItem item,
+      {required int rating, required List<String> tags, String? pesan}) async {
+    final token = await ApiClient.instance
+        .ambilCsrfToken(path: '/user/job-orders');
+    final res = await ApiClient.instance.dio.post(
+      '/user/job-orders/${item.id}/reviews',
+      data: {'rating': rating, 'tags': tags, 'message': pesan?.trim()},
+      options: Options(
+        contentType: Headers.jsonContentType,
+        headers: {'X-CSRF-TOKEN': token, 'Accept': 'application/json'},
+      ),
+    );
+    if (res.data is! Map || res.data['success'] != true) {
+      throw Exception('Review tidak tersimpan.');
+    }
+    await muat(item.jo);
   }
 }
 
